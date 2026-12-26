@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.2.1
+iPhone-Apps kommen leichter zu TestFlight: Ein kleines Fenster für Windows prüft die Apple-Schlüssel und trägt sie bei GitHub ein, man wählt nur noch die Datei aus. Die Anleitung nennt, was Claude in App Store Connect übernehmen kann.
+
+Behoben: Die Vorlage meldete Apps versehentlich auch fürs iPad an, Apple lehnte den Upload dann ab. Unsichtbare Zeichen in eingetragenen Schlüsseln stören das Hochladen nicht mehr.
+
 ## 0.2.0
 Projekte laufen jetzt wie in einem großen Studio: erst Vorbilder zu jedem Teil, dann Skizzen, ein einfaches Modell, eine Vorlage in voller Qualität und daraus das Produkt. Bei Problemen wird zuerst nachgesehen, wie Studios sie lösen. Für Spiele kommt der Weg von der Vorlage zur fertigen 3D-Figur dazu.
 

@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "studio-launchpad",
   "displayName": "Studio Launchpad",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Von der Idee bis zur Veröffentlichung: Checkpoints, Designsprache, ein Ablauf für Website, iPhone und Windows, unabhängige Prüfung von Recht und Sicherheit. Für Menschen, die nicht programmieren.",
   "author": { "name": "NojoMcDybo" },
   "homepage": "https://github.com/NojoMcDybo/studio-launchpad",
