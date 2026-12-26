@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="de" data-theme="dark" data-nav="seite">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio Launchpad</title>
+<!-- Erzeugt mit: node werkzeug/uebersicht.mjs. Nicht von Hand ändern, sondern werkzeug/uebersicht.vorlage.html. -->
+<style>
+/*CSS*/
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { min-height: 100vh; font-size: 15px; line-height: 1.55; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 3px; border-radius: 8px; }
+
+/* ---------- Navigation: ein Licht zeigt, wo man ist ---------- */
+.nav-seite { position: fixed; z-index: 30; inset: 0 auto 0 0; width: 236px; padding: 46px 14px 20px 26px; overflow-y: auto; scrollbar-width: none; }
+.nav-seite .marke { display: block; margin: 0 0 30px 14px; font: 600 19px/1 var(--n-font-display); letter-spacing: -.03em; text-decoration: none; }
+.nav-seite ul { list-style: none; margin: 0; padding: 0; }
+.nav-seite .rahmen { position: relative; }
+.nav-seite .licht { position: absolute; left: 0; top: 0; width: 3px; border-radius: 2px; background: var(--n-ink); box-shadow: var(--n-glow); transition: translate .42s var(--n-spring), height .42s var(--n-spring); }
+.nav-seite a.bereichslink { display: flex; align-items: center; gap: 11px; min-height: 40px; padding: 0 10px 0 14px; border-radius: 11px; color: var(--n-dim); font-weight: 550; text-decoration: none; transition: color .2s var(--n-ease); }
+.nav-seite a.bereichslink svg { width: 18px; height: 18px; }
+.nav-seite a.bereichslink small { margin-left: auto; color: var(--n-faint); font-size: 12px; opacity: 0; transition: opacity .2s; }
+.nav-seite:hover a.bereichslink small, .nav-seite:focus-within a.bereichslink small { opacity: 1; }
+.nav-seite a:hover, .nav-seite [aria-current] { color: var(--n-ink) !important; }
+.nav-seite .unter { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows .42s var(--n-ease), opacity .25s, visibility 0s .42s; }
+.nav-seite .offen .unter { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition-delay: 0s; }
+.nav-seite .unter ul { overflow: hidden; min-height: 0; }
+.nav-seite .unter li:last-child { padding-bottom: 12px; }
+.nav-seite .unter a { display: block; padding: 5px 10px 5px 43px; color: var(--n-dim); font-size: 14px; text-decoration: none; transition: color .2s var(--n-ease); }
+
+.nav-insel.nav-insel { --n-lq-tint: rgba(36, 36, 40, .74); } :root[data-theme="light"] .nav-insel.nav-insel { --n-lq-tint: rgba(255, 255, 255, .82); }
+.nav-insel { position: fixed; z-index: 30; left: 50%; top: 16px; translate: -50% 0; display: flex; gap: 2px; padding: 5px; border-radius: 27px; }
+.nav-insel a { position: relative; z-index: 3; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 22px; color: var(--n-dim); font-size: 14px; font-weight: 550; text-decoration: none; transition: color .2s var(--n-ease); }
+.nav-insel a svg { width: 18px; height: 18px; } .nav-insel a:hover, .nav-insel a[aria-current] { color: var(--n-ink); }
+.nav-insel a::after { content: ""; width: 5px; height: 5px; margin-left: 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; translate: 0 -2px; opacity: 0; scale: .4; transition: opacity .2s, scale .3s var(--n-spring); }
+.nav-insel a[aria-current]::after { opacity: .75; scale: 1; }
+.nav-insel .perle { position: absolute; z-index: 1; left: 0; top: 5px; bottom: 5px; border-radius: 22px; background: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 1px 5px rgba(0,0,0,.25); transition: translate .42s var(--n-spring), width .42s var(--n-spring); }
+:root[data-theme="light"] .nav-insel .perle { background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.16); }
+.blatt { position: fixed; z-index: 31; top: 78px; width: 250px; max-height: calc(100dvh - 98px); overflow-y: auto; overscroll-behavior: contain; padding: 10px; border-radius: 22px; background: var(--n-surface-2); box-shadow: 0 18px 50px rgba(0,0,0,.4), inset 0 0 0 1px var(--n-line-2); }
+.blatt a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 13px; text-decoration: none; color: var(--n-dim); }
+.blatt a:hover { background: var(--n-glass-hover); color: var(--n-ink); } .blatt a[aria-current] { color: var(--n-ink); font-weight: 550; }
+.blatt a[aria-current]::before { content: ""; width: 3px; height: 18px; margin: 0 9px 0 -12px; border-radius: 2px; background: var(--n-ink); box-shadow: var(--n-glow); }
+.thema { position: fixed; z-index: 29; top: 21px; right: 24px; width: 44px; height: 44px; }
+
+main { padding: 78px 44px 140px 280px; max-width: 1330px; }
+.bereich { max-width: 1000px; }
+[data-nav="insel"] main { padding: 134px 44px 140px; margin: 0 auto; max-width: 1088px; }
+[data-nav="seite"] .nav-insel, [data-nav="insel"] .nav-seite { display: none; }
+@media (max-width: 960px) {
+  html .nav-seite { display: none; }
+  html .nav-insel { display: flex !important; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); width: min(460px, calc(100vw - 20px)); }
+  html main, html[data-nav] main { padding: 38px 20px 150px; }
+  .nav-insel a { flex: 1; flex-direction: column; justify-content: center; gap: 3px; min-height: 52px; padding: 0 2px; font-size: 11px; }
+  .nav-insel a svg { width: 20px; height: 20px; } .nav-insel a::after { position: absolute; top: 9px; right: calc(50% - 21px); rotate: 225deg; translate: none; margin: 0; }
+  .blatt { top: auto; bottom: calc(82px + env(safe-area-inset-bottom)); left: 10px !important; right: 10px; width: auto; max-height: calc(100dvh - 102px - env(safe-area-inset-bottom)); }
+  .thema { position: absolute; top: 34px; right: 14px; }
+}
+
+/* ---------- Inhalt ---------- */
+h1 { margin: 0; font: 600 clamp(40px, 6.4vw, 68px)/1 var(--n-font-display); letter-spacing: -.045em; }
+h1 + p { margin: 16px 0 0; color: var(--n-dim); max-width: 56ch; font-size: 17px; }
+h2 { margin: 76px 0 6px; font: 600 25px/1.2 var(--n-font-display); letter-spacing: -.02em; scroll-margin-top: 40px; }
+[data-nav="insel"] h2 { scroll-margin-top: 104px; }
+h2 + p { margin: 0 0 22px; color: var(--n-dim); max-width: 64ch; }
+h3 { margin: 0 0 4px; font: 600 17px/1.3 var(--n-font-display); }
+.leise { color: var(--n-dim); }
+.reihe { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.buehne { position: relative; border-radius: 22px; background: var(--n-bg-deep); box-shadow: inset 0 0 0 1px var(--n-line); padding: 20px; overflow: hidden; }
+.linkliste a, .fliess a { color: var(--n-accent); text-underline-offset: 3px; }
+
+/* Launchpad */
+.verlauf { position: relative; list-style: none; margin: 0; padding: 0; }
+.verlauf::before { content: ""; position: absolute; left: 6px; top: 14px; bottom: 30px; width: 1.5px; background: var(--n-line-2); }
+.verlauf li { position: relative; display: grid; grid-template-columns: 190px 1fr; gap: 4px 22px; padding: 0 0 20px 38px; }
+.verlauf li::before { content: ""; position: absolute; left: 0; top: 5px; width: 13px; height: 13px; border-radius: 50%; background: var(--n-bg); box-shadow: inset 0 0 0 1.5px var(--n-faint); }
+.verlauf li.halt::before { background: var(--n-ink); box-shadow: var(--n-glow); }
+.verlauf b { font-weight: 550; } .verlauf span { color: var(--n-dim); max-width: 56ch; }
+.teile { list-style: none; margin: 0; padding: 0; }
+.teile li { display: grid; grid-template-columns: 30px 190px 1fr; gap: 4px 14px; padding: 15px 0; border-top: 1px solid var(--n-line); align-items: baseline; }
+.teile svg { width: 20px; height: 20px; translate: 0 4px; color: var(--n-dim); } .teile b { font-weight: 550; } .teile span { color: var(--n-dim); }
+.teile q { color: var(--n-ink); }
+.stufen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; } .stufen .n-card { padding: 20px 22px; } .stufen p { margin: 0; color: var(--n-dim); }
+
+/* Design */
+.raster { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); }
+.farbe { padding: 12px; display: grid; gap: 10px; }
+.farbe i { height: 62px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--n-line-2); }
+.farbe b { font-weight: 550; display: block; } .farbe small { color: var(--n-dim); font: 12px/1.3 ui-monospace, Consolas, monospace; }
+.zeile { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 22px; } .zeile + .zeile { margin-top: 14px; }
+.glasbuehne { height: 270px; padding: 0; }
+.glasbuehne p { position: absolute; inset: 0; margin: 0; padding: 26px 30px; font: 600 clamp(22px, 4.2vw, 40px)/1.22 var(--n-font-display); letter-spacing: -.025em; color: var(--n-dim); }
+.glasbuehne .leiste { position: absolute; left: 50%; bottom: 26px; translate: -50% 0; display: flex; gap: 4px; padding: 5px; border-radius: 26px; }
+.symbole { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; padding: 12px; }
+.symbole figure { margin: 0; padding: 14px 4px 10px; display: grid; justify-items: center; gap: 9px; border-radius: 12px; }
+.symbole figure:hover { background: var(--n-glass-hover); } .symbole svg { width: 24px; height: 24px; } .symbole figcaption { font-size: 11px; color: var(--n-dim); }
+label.wahl { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; min-height: 44px; margin-right: 14px; } label.wahl input { position: absolute; opacity: 0; }
+
+/* Bewegung */
+.karten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; min-height: 340px; align-content: start; }
+.karte { border: 0; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; border-radius: 18px; overflow: hidden; background: var(--n-surface); display: block; width: 100%; }
+.karte svg { display: block; width: 100%; height: 128px; } .karte span { display: block; padding: 11px 14px 13px; font-weight: 550; }
+.gross { height: 340px; border-radius: 18px; overflow: hidden; background: var(--n-surface); position: relative; }
+.gross svg { width: 100%; height: 100%; display: block; } .gross div { position: absolute; left: 18px; right: 18px; bottom: 16px; display: flex; justify-content: space-between; align-items: center; font: 600 24px var(--n-font-display); }
+.gross .n-btn { background: rgba(0,0,0,.45); color: #fff; }
+.tafelplatz { height: 280px; cursor: pointer; display: grid; place-items: center; color: var(--n-dim); user-select: none; }
+.tafel { position: absolute; width: 230px; padding: 16px 18px; border-radius: 18px; background: var(--n-surface-2); color: var(--n-ink); box-shadow: 0 18px 46px rgba(0,0,0,.35), inset 0 0 0 1px var(--n-line-2); cursor: default; }
+.tafel ul { list-style: none; margin: 8px 0 0; padding: 0; } .tafel li { padding: 5px 0; color: var(--n-dim); }
+.stapelplatz { height: 330px; } .fotos { position: absolute; inset: 20px; }
+.foto { position: absolute; width: 150px; height: 104px; border-radius: 14px; overflow: hidden; box-shadow: 0 8px 22px rgba(0,0,0,.35), inset 0 0 0 1px var(--n-line-2); } .foto svg { width: 100%; height: 100%; display: block; }
+.liste { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.ziehbar { position: relative; min-height: 96px; border-radius: 16px; background: var(--n-surface); box-shadow: inset 0 0 0 1px var(--n-line); padding: 14px; cursor: grab; user-select: none; display: grid; align-content: space-between; }
+.ziehbar .t { display: flex; gap: 4px; } .ziehbar b { font-weight: 550; }
+.paar { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .paar .n-card { padding: 20px; min-height: 180px; }
+.paar .zwei { transition: translate .7s var(--n-ease), clip-path .7s var(--n-ease), opacity .3s, visibility 0s .7s; translate: 50px 0; clip-path: inset(0 0 0 100% round 18px); opacity: 0; visibility: hidden; }
+.paar .zwei.da { translate: 0 0; clip-path: inset(0 round 18px); opacity: 1; visibility: visible; transition-delay: 0s; }
+.balken { height: 8px; border-radius: 4px; background: var(--n-line); margin: 12px 0; } .balken i { display: block; height: 100%; border-radius: 4px; background: var(--n-accent); }
+.laden { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; } .laden > div { height: 150px; border-radius: 18px; background: var(--n-surface); } .laden svg { width: 100%; height: 100%; display: block; border-radius: 18px; }
+.feder { display: grid; grid-template-columns: 170px 1fr; gap: 20px; align-items: center; padding: 14px 22px; } .feder small { display: block; color: var(--n-dim); }
+.bahn { position: relative; height: 34px; border-radius: 17px; background: var(--n-line); } .bahn i { position: absolute; left: 0; top: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--n-ink); }
+
+/* Spiele */
+.wege { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 14px; } .wege .n-card { padding: 22px; } .wege p { margin: 6px 0 0; color: var(--n-dim); } .wege .n-pill { margin-bottom: 14px; }
+.wege .zuerst { background: var(--n-surface-2); } .wege .zuerst h3 { font-size: 27px; letter-spacing: -.03em; }
+.engine-wahl { display: none; margin-bottom: 14px; }
+.vergleich { width: 100%; border-collapse: collapse; } .vergleich th, .vergleich td { text-align: left; vertical-align: top; padding: 13px 18px 13px 0; border-top: 1px solid var(--n-line); font-weight: 400; }
+.vergleich thead :is(th, td) { border: 0; font-weight: 600; } .vergleich tbody th { width: 21%; font-weight: 550; } .vergleich td { color: var(--n-dim); width: 26%; }
+#spiel { width: 100%; height: 320px; display: block; border-radius: 22px; background: var(--n-bg-deep); box-shadow: inset 0 0 0 1px var(--n-line); touch-action: manipulation; }
+.schritte { margin: 0; padding: 0 0 0 22px; max-width: 64ch; } .schritte li { padding: 5px 0 5px 6px; color: var(--n-dim); } .schritte b { color: var(--n-ink); font-weight: 550; } .schritte li::marker { color: var(--n-faint); }
+
+/* Bibliothek */
+.suche { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin-top: 34px; }
+.suche > div { position: relative; flex: 1 1 300px; max-width: 440px; } .suche > div svg { position: absolute; left: 15px; top: 14px; width: 18px; height: 18px; color: var(--n-dim); pointer-events: none; }
+.suche input[type="search"] { width: 100%; height: 46px; padding: 0 16px 0 44px; border: 0; border-radius: 23px; background: var(--n-surface); box-shadow: inset 0 0 0 1px var(--n-line-2); color: var(--n-ink); font: inherit; font-size: 16px; } .suche input::placeholder { color: var(--n-dim); }
+.ideen, .repos { list-style: none; margin: 0; padding: 0; }
+.ideen { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.ideen li { padding: 0 0 16px; overflow: hidden; } .ideen canvas { display: block; width: 100%; aspect-ratio: 2; margin-bottom: 14px; background: var(--n-bg-deep); }
+.ideen li > :not(canvas) { margin: 0 18px 4px; } .ideen p { color: var(--n-dim); font-size: 14px; } .ideen .wofuer { margin-top: 8px; } .ideen .wofuer b { display: block; color: var(--n-ink); font-weight: 550; font-size: 13px; }
+.repos li { display: grid; grid-template-columns: 220px 1fr auto; gap: 4px 20px; align-items: start; padding: 13px 0; border-top: 1px solid var(--n-line); }
+.repos .name { font-weight: 550; text-decoration-color: var(--n-faint); text-underline-offset: 3px; } .repos .name:hover, .ideen a:hover { color: var(--n-accent); }
+.repos p { margin: 0; max-width: 58ch; } .repos small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--n-dim); }
+.repos small i { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--n-ok); translate: 0 -1px; } .repos [data-stufe="Bedingungen"] i { background: var(--n-warn); } .repos [data-stufe="ansehen"] i { background: var(--n-accent); } .repos [data-stufe="ungeklärt"] i { background: none; box-shadow: inset 0 0 0 1.5px var(--n-dim); }
+.repos .ansehen { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: 16px; background: var(--n-surface-2); font-size: 14px; text-decoration: none; } .repos .ansehen:hover { background: var(--n-surface-3); }
+.darf { margin-top: 26px; } .darf summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; color: var(--n-accent); } .darf dl { display: grid; grid-template-columns: 120px 1fr; gap: 8px 18px; margin: 4px 0 0; max-width: 72ch; } .darf dt { font-weight: 550; } .darf dd { margin: 0; color: var(--n-dim); }
+
+@media (max-width: 799px) {
+  .repos li { grid-template-columns: 1fr auto; } .repos li > div { grid-column: 1; } .repos li > p { grid-column: 1 / -1; grid-row: 2; } .repos .ansehen { min-height: 44px; border-radius: 22px; } .repos .name { display: inline-flex; align-items: center; min-height: 44px; } .repos small { margin-top: 0; } .ideen .wofuer a { display: inline-block; padding: 12px 0; } .darf dl { grid-template-columns: 1fr; gap: 2px; } .darf dd { margin-bottom: 10px; }
+  h2 { margin-top: 60px; } .n-btn { height: 44px; } .n-seg > button { min-height: 44px; } .n-ico { width: 44px; height: 44px; }
+  .verlauf li { grid-template-columns: 1fr; } .teile li { grid-template-columns: 30px 1fr; } .teile li > span { grid-column: 2; } .stufen, .wege { grid-template-columns: 1fr; }
+  .karten, .laden, .liste { grid-template-columns: 1fr 1fr; } .karte svg { height: 90px; } .foto { width: 112px; height: 78px; } .feder { grid-template-columns: 1fr; gap: 8px; }
+  .engine-wahl { display: flex; } .vergleich thead { display: none; } .vergleich tr { display: block; border-top: 1px solid var(--n-line); padding: 12px 0; } .vergleich tbody th, .vergleich td { display: block; width: auto; padding: 0; border: 0; }
+  .vergleich[data-zeig="0"] td:not(:nth-child(2)), .vergleich[data-zeig="1"] td:not(:nth-child(3)), .vergleich[data-zeig="2"] td:not(:nth-child(4)) { display: none; }
+}
+</style>
+</head>
+<body class="n-window">
+<button class="n-ico n-glass thema" aria-label="Hell und dunkel wechseln">{{sun}}</button>
+<main>
+
+<section class="bereich" id="launchpad" data-titel="Launchpad" data-bild="layout">
+  <h1>Launchpad</h1>
+  <p>Von der Idee bis zu den Menschen, ohne selbst zu programmieren. Eine Grundlage, von der jedes Projekt abweichen darf.</p>
+
+  <h2 id="launchpad/verlauf">Verlauf</h2>
+  <p>An den hellen Punkten hält Claude an und fragt, ob Ziel und Richtung noch stimmen. Dazwischen arbeitet es durch.</p>
+  <ol class="verlauf">
+    <li><b>Verstehen</b><span>Fragen in kleinen Runden, jede mit einer Empfehlung. „Mach“ beendet das Fragen.</span></li>
+    <li class="halt"><b>Richtung wählen</b><span>Zwei oder drei wirklich verschiedene Möglichkeiten: App, Website, Spiel, etwas ganz anderes. Dazu ein Steckbrief auf einer Seite.</span></li>
+    <li class="halt"><b>Entwürfe ansehen</b><span>Varianten zum Anklicken, bevor gebaut wird.</span></li>
+    <li class="halt"><b>Kleinste nutzbare Version</b><span>Der eine Ablauf, für den es das Projekt gibt. Vollständig und getestet.</span></li>
+    <li><b>Ausbauen und prüfen</b><span>Recht und Sicherheit prüfen zwei Agenten, die nichts verändern können.</span></li>
+    <li class="halt"><b>Freigabe</b><span>Testversion ausprobieren. Veröffentlicht wird erst nach deinem Ja und genau dieser Stand.</span></li>
+    <li class="halt"><b>Danach</b><span>Nachsehen, ob draußen alles stimmt. Der Rückweg steht vorher fest.</span></li>
+  </ol>
+
+  <h2 id="launchpad/teile">Was drin ist</h2>
+  <p>Die Teile springen von selbst an. Man muss keinen Namen kennen.</p>
+  <ul class="teile">
+    <li data-teil="projektstart">{{spark}}<b>Projektstart</b><span>Ziel, Richtung, Checkpoints. <q>Ich will ein Spiel machen</q></span></li>
+    <li data-teil="gestaltung">{{sliders}}<b>Gestaltung</b><span>Aussehen, Symbole, Bewegung, Varianten zum Auswählen. <q>Mach das schöner</q></span></li>
+    <li data-teil="veroeffentlichen">{{share}}<b>Veröffentlichen</b><span>Ein Weg für Website, iPhone ohne Mac und Windows. <q>Das soll online</q></span></li>
+    <li data-teil="pruefen">{{check}}<b>Prüfen</b><span>Sucht Schlüssel, fehlende Pflichtseiten, unpassende Lizenzen. <q>Darf ich das so veröffentlichen?</q></span></li>
+    <li data-teil="spiel">{{play}}<b>Spiel</b><span>Arbeitet mit Bereichen und Abnahme wie ein Studio und vergleicht vor jedem Bau, wie andere es gelöst haben. <q>Wie machen das andere Spiele?</q></span></li>
+    <li data-teil="studio">{{layout}}<b>Studio</b><span>Ein Fenster für Spieleprojekte: Mitarbeiter, Aufträge, bewertetes Wissen. <q>Öffne das Studio</q></span></li>
+    <li data-teil="pflege">{{refresh}}<b>Pflege</b><span>Hält Regeln, Preise und Werkzeuge aktuell. <q>Was sollte das Launchpad lernen?</q></span></li>
+    <li data-teil="sicherheit">{{lock}}<b>Agent Sicherheit</b><span>Schaut wie ein Angreifer auf das Projekt. Liest nur.</span></li>
+    <li data-teil="recht">{{document}}<b>Agent Recht</b><span>Impressum, Datenschutz, Lizenzen, Store-Regeln. Liest nur, ersetzt keine Beratung.</span></li>
+    <li data-teil="weiterentwicklung">{{eye}}<b>Agent Weiterentwicklung</b><span>Sucht im Hintergrund, was besser ginge und wohin es gehen könnte. Liest nur, höchstens drei Vorschläge.</span></li>
+  </ul>
+
+  <h2 id="launchpad/eigene">Eigene Abläufe</h2>
+  <p>Ein Projekt darf eigene Wege mitbringen. Was sich bewährt, wandert weiter. Es reicht zu sagen: „Merk dir das als Ablauf für dieses Projekt.“</p>
+  <div class="stufen">
+    <div class="n-card"><h3>Dieses Projekt</h3><p>Gilt sofort und geht dem Launchpad vor, außer bei Sicherheit, Recht und Freigaben.</p></div>
+    <div class="n-card"><h3>Alle deine Projekte</h3><p>Sobald er in einem zweiten Projekt geholfen hat.</p></div>
+    <div class="n-card"><h3>Das Launchpad</h3><p>Als Vorschlag für alle, die es benutzen. Übernommen wird nur nach einem Ja.</p></div>
+  </div>
+</section>
+
+<section class="bereich" id="design" data-titel="Design" data-bild="sliders">
+  <h1>Design</h1>
+  <p>Ruhige graue Flächen, Glas über dem Inhalt, Licht als Information. Das mitgelieferte Profil, zum Übernehmen, Abwandeln oder Weglassen.</p>
+
+  <h2 id="design/farben">Farben</h2>
+  <p>Vier Graustufen tragen fast alles. Farbe kommt nur dazu, wenn sie etwas sagt.</p>
+  <div class="raster" id="farben"></div>
+  <!--VERGLEICH-->
+
+  <h2 id="design/glas">Glas</h2>
+  <p>Schwebt über dem Inhalt und trägt nur Bedienelemente. In Chrome und Edge bricht der Rand den Hintergrund, sonst bleibt Milchglas.</p>
+  <div class="buehne glasbuehne"><p>Der Inhalt läuft unter dem Glas weiter. Am Rand wird er gebrochen wie an einer dicken Scheibe, in der Mitte bleibt er lesbar. Bewege die Maus darüber, dann folgt ihr ein Licht. Darunter geht der Text einfach weiter, Zeile um Zeile.</p>
+    <div class="leiste n-glass n-liquid"><button class="n-ico" aria-label="Zurück">{{back}}</button><button class="n-ico" aria-label="Vor">{{next}}</button><button class="n-ico" aria-label="Suchen">{{search}}</button><button class="n-ico" aria-label="Teilen">{{share}}</button></div></div>
+
+  <h2 id="design/bausteine">Bausteine</h2>
+  <p>Alle lassen sich mit der Tastatur bedienen und zeigen, wo man gerade ist.</p>
+  <div class="n-card zeile"><button class="n-btn primary">Speichern</button><button class="n-btn">Abbrechen</button><button class="n-btn">{{plus}} Neu</button><div class="n-seg" role="group" aria-label="Zeitraum"><button aria-pressed="true">Tag</button><button aria-pressed="false">Woche</button><button aria-pressed="false">Monat</button></div></div>
+  <div class="n-card zeile"><label class="wahl"><input type="checkbox" checked><span class="n-switch"></span>Erinnern</label><label class="wahl"><input type="checkbox"><span class="n-switch"></span>Ton</label><input class="n-input" placeholder="Suchen" aria-label="Suchen"><span class="n-pill" style="color:var(--n-ok)">Gesichert</span><span class="n-pill" style="color:var(--n-warn)">Bald fällig</span></div>
+
+  <h2 id="design/symbole">Symbole</h2>
+  <p>{{anzahl}} eigene Zeichnungen im 24er-Raster, Strich 1,6, runde Enden. Gleiche Bedeutung, gleiches Symbol.</p>
+  <div class="symbole n-card">{{symbole}}</div>
+</section>
+
+<section class="bereich" id="bewegung" data-titel="Bewegung" data-bild="wave">
+  <h1>Bewegung</h1>
+  <p>Nichts taucht aus dem Nichts auf. Alles kommt von dort, wo man hingesehen oder geklickt hat, und geht dorthin zurück.</p>
+
+  <h2 id="bewegung/wachsen">Karte wird Ansicht</h2><p>Eine Karte anklicken. Beim Zurück geht sie an ihren Platz und leuchtet kurz auf.</p>
+  <div class="buehne" id="b1"><div class="karten"></div><div class="gross" hidden></div></div>
+
+  <h2 id="bewegung/aufgehen">Aufgehen</h2><p>Irgendwo in die Fläche klicken, noch einmal klicken schließt.</p>
+  <div class="buehne tafelplatz" id="b2"><span>Hier klicken</span><div class="tafel" hidden><b>Dienstag</b><ul><li>18 Uhr, Treffpunkt am Park</li><li>Runde mit 6 Kilometern</li><li>Danach Tee</li></ul></div></div>
+
+  <h2 id="bewegung/faecher">Stapel und Fächer</h2><p>Ordnung ändern, ohne den Überblick zu verlieren: Jedes Bild gleitet einzeln.</p>
+  <div class="reihe"><button class="n-btn n-druck" data-lage="stapel">Stapeln</button><button class="n-btn n-druck" data-lage="faecher">Auffächern</button><button class="n-btn n-druck" data-lage="raster">Raster</button></div>
+  <div class="buehne stapelplatz"><div class="fotos"></div></div>
+
+  <h2 id="bewegung/anordnen">Anordnen</h2><p>Ein Feld auf ein anderes ziehen, oder die Pfeile benutzen.</p>
+  <div class="buehne"><div class="liste"></div></div>
+
+  <h2 id="bewegung/zurueck">Schritt zurück</h2><p>Kommt etwas dazu, tritt das Erste zurück, statt zu verschwinden.</p>
+  <div class="reihe"><button class="n-btn n-druck" id="b5">Vergleichen</button></div>
+  <div class="buehne"><div class="paar"><div class="n-card n-beiseite" id="eins"><b>Diese Woche</b><p class="leise">Drei Läufe, 18 Kilometer</p></div><div class="n-card zwei" id="zwei"><b>Im Vergleich</b><div id="balken"></div></div></div></div>
+
+  <h2 id="bewegung/laden">Laden</h2><p>Der Platzhalter ist schon so groß wie der Inhalt, dann deckt sich das Bild auf.</p>
+  <div class="reihe"><button class="n-btn n-druck" id="b6">Neu laden</button></div>
+  <div class="buehne"><div class="laden"></div></div>
+
+  <h2 id="bewegung/federn">Federn</h2><p>Straff für Knöpfe, weich für große Flächen, knackig für die Antwort auf einen Klick. Wer Bewegung reduziert hat, sieht sofort das Ergebnis.</p>
+  <div class="reihe"><button class="n-btn n-druck" id="los">{{play}} Abspielen</button></div>
+  <div class="n-card" id="federn" style="padding:10px 0"></div>
+</section>
+
+<section class="bereich" id="spiele" data-titel="Spiele" data-bild="play">
+  <h1>Spiele</h1>
+  <p>Ein Spiel ist gut, wenn man es noch einmal spielen will. Das findet man durch Spielen heraus. Dieser Weg ist ein Entwurf.</p>
+  <p>In Unreal und Godot arbeitet Claude wie in einem großen Studio, mit zwanzig Bereichen von der Spielidee über Bild, Ton und Technik bis zur Veröffentlichung. Jeder hat eigene Prüfpunkte, und abgenommen wird nur von dir. Vor jedem Bau steht ein Vergleich, wie andere Spiele es gelöst haben.</p>
+
+  <h2 id="spiele/womit">Womit anfangen</h2>
+  <p>Stand Dezember 2026. Die allererste Idee testet man am schnellsten im Browser.</p>
+  <div class="wege">
+    <div class="n-card zuerst"><span class="n-pill" style="color:var(--n-ok)">Empfehlung</span><h3>Godot</h3><p>Kostenlos, mit einem Editor, in dem man alles sieht. Szenen und Code sind Textdateien, darum kann Claude lesen, bauen und testen. Läuft auf fast jedem PC.</p></div>
+    <div class="n-card"><span class="n-pill" style="color:var(--n-warn)">Abwarten</span><h3>Unreal Engine</h3><p>Die stärksten Bilder. Der Baukasten für Leute ohne Programmierkenntnisse fällt in Version 6 aber weg.</p></div>
+    <div class="n-card"><span class="n-pill">Zweite Stufe</span><h3>Rust</h3><p>Schnell und zuverlässig, aber fast alles ist Code. Gut für einzelne schwere Teile.</p></div>
+  </div>
+
+  <h2 id="spiele/vergleich">Vergleich</h2>
+  <p>Godot 4.8, Unreal Engine 5.9 und Rust mit Bevy 0.20.</p>
+  <div class="n-seg engine-wahl" role="group" aria-label="Engine auswählen"><button aria-pressed="true" data-engine="0">Godot</button><button aria-pressed="false" data-engine="1">Unreal</button><button aria-pressed="false" data-engine="2">Rust</button></div>
+  <table class="vergleich" data-zeig="0">
+    <thead><tr><td></td><th scope="col">Godot</th><th scope="col">Unreal</th><th scope="col">Rust</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Selbst sehen und anfassen</th><td>übersichtlicher Editor</td><td>sehr mächtiger, voller Editor</td><td>kein fertiger Editor</td></tr>
+      <tr><th scope="row">Mit Claude</th><td>Textdateien, Bau und Test per Befehl</td><td>offizielle Anbindung, noch experimentell</td><td>alles Text, Wissen veraltet aber schnell</td></tr>
+      <tr><th scope="row">Kosten</th><td>frei</td><td>frei bis 1 Mio. $ Umsatz je Spiel, danach 5 %</td><td>frei</td></tr>
+      <tr><th scope="row">Rechner</th><td>4 GB Speicher, wenig Platz</td><td>empfohlen 32 GB Speicher, Platz im Bereich von 100 GB</td><td>normaler PC, einige GB Platz</td></tr>
+      <tr><th scope="row">Im Browser spielbar</th><td>ja</td><td>experimentell und aufwendig</td><td>ja</td></tr>
+      <tr><th scope="row">iPhone</th><td>Bau über einen Mac, auch bei GitHub</td><td>zum Verteilen ein Mac nötig</td><td>Bau über einen Mac</td></tr>
+      <tr><th scope="row">Beständigkeit</th><td>ruhige Weiterentwicklung</td><td>Version 6 bricht mit Bisherigem</td><td>etwa alle drei Monate Umbauten</td></tr>
+      <tr><th scope="row">Bekanntes Beispiel</th><td>Slay the Spire 2</td><td>viele große Produktionen</td><td>Tiny Glade</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="spiele/gefuehl">Spielgefühl</h2>
+  <p>Klicken, tippen oder Leertaste zum Springen. Dieselben Regeln, einmal nüchtern und einmal mit Gewicht. Probier beides ein paar Mal.</p>
+  <div class="reihe"><label class="wahl"><input type="checkbox" id="gefuehl" checked><span class="n-switch"></span>Mit Spielgefühl</label><span id="punkte" class="leise" style="align-self:center">0 Treffer</span></div>
+  <canvas id="spiel" tabindex="0" role="img" aria-label="Kleines Sprungspiel: Leertaste springt"></canvas>
+
+  <h2 id="spiele/schritte">Erste Schritte</h2>
+  <p>Üblich ist, zu groß anzufangen.</p>
+  <ol class="schritte">
+    <li><b>Ein Satz:</b> Was tut man alle paar Sekunden, und warum fühlt es sich gut an?</li>
+    <li><b>Graue Klötze:</b> nur diese eine Handlung, ohne Grafik und Menü. Will man noch eine Runde?</li>
+    <li><b>Spielgefühl</b> auf derselben kleinen Fläche: Reaktion, Gewicht, Ton.</li>
+    <li><b>Aussehen</b> in zwei oder drei Varianten.</li>
+    <li><b>Ein fertiges Stück</b> von Anfang bis Ende. Jemand Fremdes spielt, niemand erklärt etwas.</li>
+  </ol>
+</section>
+
+<section class="bereich" id="bibliothek" data-titel="Bibliothek" data-bild="folder">
+  <h1>Bibliothek</h1>
+  <p>Ideen, Repos und Werkzeuge zum Stöbern. Nichts davon ist installiert. Gefällt etwas, reicht ein Satz: „Nimm die Idee mit den Strömungslinien.“</p>
+  <div class="suche"><div>{{search}}<input type="search" id="suche" aria-label="Bibliothek durchsuchen" placeholder="Suchen, zum Beispiel Wasser oder Schrift"></div>
+    <label class="wahl"><input type="checkbox" id="nur-frei"><span class="n-switch"></span>Nur frei nutzbare Werkzeuge</label></div>
+  <p class="leise" id="treffer" role="status"></p>
+  <details class="darf"><summary>Darf ich das benutzen?</summary><dl>
+    <dt>Frei</dt><dd>Darf ins Projekt, auch wenn man Geld damit verdient. Claude legt den Lizenztext dazu.</dd>
+    <dt>Bedingungen</dt><dd>Nur unter Auflagen, sie stehen in der Zeile darunter.</dd>
+    <dt>Ansehen</dt><dd>Die Idee darf man aufgreifen, Code und Bilder nicht übernehmen.</dd>
+    <dt>Ungeklärt</dt><dd>Der Anbieter nennt keine Regeln. Vor einer Veröffentlichung nachfragen.</dd></dl></details>
+<!--BIBLIOTHEK-->
+</section>
+<!--PRIVAT-->
+</main>
+<script type="module">
+/*JS*/
+const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
+const html = document.documentElement, BILDER = /*BILDER*/{};
+const merke = (k, v) => { try { return v === undefined ? localStorage.getItem(`launchpad-${k}`) : localStorage.setItem(`launchpad-${k}`, v); } catch { return null; } };
+html.dataset.theme = merke("thema") ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+
+// ---------- Navigation, gebaut aus .bereich und deren h2[id] ----------
+const bereiche = $$(".bereich").map((el) => ({ id: el.id, el, titel: el.dataset.titel, bild: BILDER[el.dataset.bild], teile: $$("h2[id]", el) }));
+const seite = document.createElement("nav"), insel = document.createElement("nav"), blatt = document.createElement("div");
+seite.className = "nav-seite"; insel.className = "nav-insel n-glass n-liquid panel"; blatt.className = "blatt"; blatt.hidden = true;
+seite.ariaLabel = insel.ariaLabel = "Bereiche"; blatt.id = "blatt";
+seite.innerHTML = `<a class="marke" href="#${bereiche[0].id}">Studio Launchpad</a><div class="rahmen"><i class="licht"></i><ul>${bereiche.map((b, i) => `<li data-b="${b.id}"><a class="bereichslink" href="#${b.id}">${b.bild}${b.titel}<small aria-hidden="true">${i + 1}</small></a><div class="unter"><ul>${b.teile.map((h) => `<li><a href="#${h.id}">${h.textContent}</a></li>`).join("")}</ul></div></li>`).join("")}</ul></div>`;
+insel.innerHTML = `<i class="perle"></i>${bereiche.map((b) => `<a href="#${b.id}">${b.bild}${b.titel}</a>`).join("")}`;
+document.body.prepend(seite, insel, blatt);
+let jetzt, teil;
+
+const licht = () => {
+  // Zielplatz aus den Zeilenhöhen gerechnet, denn beim Wechsel klappen die Abschnitte gerade erst auf und zu
+  const an = $("[aria-current=location]", seite) ?? $("[aria-current=page]", seite), links = $$(".bereichslink", seite), i = bereiche.indexOf(jetzt);
+  if (an?.offsetHeight) {
+    let y = links.slice(0, i).reduce((n, a) => n + a.offsetHeight, 0), h = Math.min(22, an.offsetHeight - 6);
+    if (an !== links[i]) y += links[i].offsetHeight + an.getBoundingClientRect().top - an.closest("ul").getBoundingClientRect().top;
+    Object.assign($(".licht", seite).style, { translate: `0 ${y + (an.offsetHeight - h) / 2}px`, height: `${h}px` });
+  }
+  const tab = $("[aria-current]", insel);
+  if (tab?.offsetWidth) Object.assign($(".perle", insel).style, { translate: `${tab.offsetLeft}px 0`, width: `${tab.offsetWidth}px` });
+};
+new ResizeObserver(licht).observe($(".rahmen", seite)); new ResizeObserver(licht).observe(insel);
+
+function wo() {
+  if (!jetzt) return;
+  const da = jetzt.teile.filter((h) => h.offsetParent); // bei einer Suche sind Abschnitte ausgeblendet
+  const unten = innerHeight + scrollY >= document.scrollingElement.scrollHeight - 4;
+  const neu = unten && scrollY > 0 ? da.at(-1) : da.findLast((h) => h.getBoundingClientRect().top < innerHeight * .34);
+  if (neu === teil && teil !== undefined) return;
+  teil = neu ?? null;
+  for (const a of $$(".unter a", seite).concat($$("a", blatt))) a.toggleAttribute("aria-current", false), teil && a.hash === `#${teil.id}` && a.setAttribute("aria-current", "location");
+  licht();
+}
+addEventListener("scroll", wo, { passive: true });
+
+function zeige(start) {
+  const ziel = decodeURIComponent(location.hash.slice(1)), b = bereiche.find((x) => x.id === ziel.split("/")[0]) ?? bereiche[0];
+  const h = b.teile.find((x) => x.id === ziel);
+  if (h?.closest(".gruppe[hidden]")) { $("#suche").value = ""; $("#nur-frei").checked = false; filtere(); }
+  if (b !== jetzt) {
+    const richtung = Math.sign(bereiche.indexOf(b) - bereiche.indexOf(jetzt));
+    jetzt = b; teil = undefined;
+    for (const x of bereiche) x.el.hidden = x !== b;
+    for (const li of $$("[data-b]", seite)) { const an = li.dataset.b === b.id; li.classList.toggle("offen", an); $("a", li).toggleAttribute("aria-current", false); if (an) $("a", li).setAttribute("aria-current", "page"); }
+    for (const a of $$("a", insel)) { const an = a.hash === `#${b.id}`; a.toggleAttribute("aria-current", false); a.removeAttribute("aria-expanded"); if (an) { a.setAttribute("aria-current", "page"); a.setAttribute("aria-expanded", "false"); } }
+    document.title = `${b.titel} · Studio Launchpad`;
+    dispatchEvent(new Event("resize"));
+    if (h) h.scrollIntoView({ behavior: "instant" }); else scrollTo({ top: 0, behavior: "instant" });
+    if (!start && !ruhig()) b.el.animate({ opacity: [0, 1], translate: [`${richtung * 26}px 0`, "0 0"] }, { duration: 300, easing: "cubic-bezier(.22, 1, .36, 1)" });
+  } else if (h) h.scrollIntoView(); else scrollTo({ top: 0 });
+  wo(); licht();
+}
+addEventListener("hashchange", () => zeige());
+
+// Der gewählte Bereich in der Insel öffnet beim zweiten Klick seine Abschnitte
+const schliessen = (fokus) => { if (blatt.hidden) return; const a = $("[aria-current]", insel); a?.setAttribute("aria-expanded", "false"); aufgehen(blatt, blattpunkt, false); if (fokus) a?.focus(); };
+let blattpunkt;
+insel.addEventListener("click", (e) => {
+  const a = e.target.closest("a"); if (!a) return;
+  if (a.getAttribute("aria-current") !== "page") { schliessen(); return; }
+  e.preventDefault();
+  if (!blatt.hidden) { schliessen(true); return; }
+  const r = a.getBoundingClientRect();
+  blattpunkt = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  blatt.innerHTML = jetzt.teile.map((h) => `<a href="#${h.id}"${h === teil ? ' aria-current="location"' : ""}>${h.textContent}</a>`).join("");
+  blatt.style.left = `${Math.min(innerWidth - 266, Math.max(16, blattpunkt.x - 125))}px`;
+  a.setAttribute("aria-expanded", "true");
+  aufgehen(blatt, blattpunkt);
+  $("a", blatt)?.focus({ preventScroll: true });
+});
+blatt.addEventListener("click", (e) => { if (e.target.closest("a")) schliessen(); });
+addEventListener("pointerdown", (e) => { if (!blatt.contains(e.target) && !insel.contains(e.target)) schliessen(); });
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape") schliessen(true);
+  if (e.ctrlKey || e.altKey || e.metaKey || e.target.closest("input, textarea, select")) return;
+  const b = bereiche[Number(e.key) - 1]; if (b) location.hash = b.id;
+});
+
+const FARBEN = [["Grund", "--n-bg"], ["Fläche", "--n-surface"], ["Fläche 2", "--n-surface-2"], ["Fläche 3", "--n-surface-3"], ["Schrift", "--n-ink"], ["Grau", "--n-dim"], ["Leises Grau", "--n-faint"], ["Akzent", "--n-accent"], ["Gut", "--n-ok"], ["Achtung", "--n-warn"]];
+const zeigeFarben = () => { const s = getComputedStyle(html); $("#farben").innerHTML = FARBEN.map(([n, v]) => `<div class="n-card farbe"><i style="background:var(${v})"></i><div><b>${n}</b><small>${s.getPropertyValue(v).trim()}</small></div></div>`).join(""); };
+zeigeFarben();
+$(".thema").onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); kreiswechsel({ x: r.left + r.width / 2, y: r.top + r.height / 2 }, () => { html.dataset.theme = html.dataset.theme === "light" ? "dark" : "light"; merke("thema", html.dataset.theme); zeigeFarben(); zeigeSkizzen(); }); };
+for (const s of $$(".n-seg")) s.addEventListener("click", (e) => {
+  const k = e.target.closest("button"); if (!k) return;
+  for (const b of $$("button", s)) b.setAttribute("aria-pressed", String(b === k));
+  if (k.dataset.engine) $(".vergleich").dataset.zeig = k.dataset.engine;
+  if (k.dataset.navart) { html.dataset.nav = k.dataset.navart; merke("nav", k.dataset.navart); licht(); }
+});
+const navart = $("[data-navart]") && merke("nav");
+if (navart) { html.dataset.nav = navart; for (const b of $$("[data-navart]")) b.setAttribute("aria-pressed", String(b.dataset.navart === navart)); }
+
+// ---------- Bibliothek: Suche und Skizzen ----------
+function filtere() {
+  const wort = $("#suche").value.trim().toLowerCase(), frei = $("#nur-frei").checked; let n = 0;
+  for (const g of $$(".gruppe")) { const alle = $("h2", g).textContent.toLowerCase().includes(wort); let da = 0;
+    for (const e of $$("[data-eintrag]", g)) { e.hidden = !((alle || e.textContent.toLowerCase().includes(wort)) && !(frei && e.dataset.stufe !== "frei")); da += !e.hidden; }
+    g.hidden = !da; n += da; }
+  $("#treffer").textContent = !wort && !frei ? "" : n ? `${n} Treffer` : "Nichts gefunden. Vielleicht hilft ein allgemeineres Wort.";
+}
+$("#suche").oninput = $("#nur-frei").onchange = filtere;
+function skizze(el, t) {
+  const b = el.clientWidth, d = devicePixelRatio; if (!b) return;
+  if (el.width !== Math.round(b * d)) { el.width = Math.round(b * d); el.height = Math.round(b * d / 2); }
+  const stil = getComputedStyle(el), f = Object.fromEntries([["ink"], ["dim"], ["faint"], ["line", "line-2"], ["accent"], ["ok"], ["warn"], ["tief", "bg-deep"]].map(([n, v = n]) => [n, stil.getPropertyValue(`--n-${v}`).trim()])), s = el.getContext("2d");
+  s.setTransform(el.width / 260, 0, 0, el.width / 260, 0, 0); s.clearRect(0, 0, 260, 130); s.save(); SKIZZEN[el.dataset.skizze](s, t, f); s.restore();
+}
+const skizzen = $$("[data-skizze]"), zeigeSkizzen = () => skizzen.forEach((el) => skizze(el, 1.2)); addEventListener("resize", zeigeSkizzen);
+for (const el of skizzen) { // läuft nur, solange man auf der Karte ist
+  const karte = el.closest("li"); let an = false, t = 1.2, vorher;
+  const lauf = (n) => { if (!an) return; t += Math.min(.05, (n - vorher) / 1000); vorher = n; skizze(el, t); requestAnimationFrame(lauf); };
+  karte.onpointerenter = () => { if (!an && !ruhig()) { an = true; vorher = performance.now(); requestAnimationFrame(lauf); } }; karte.onpointerleave = () => { an = false; };
+}
+
+// ---------- Bewegungen ----------
+const BUNT = [["#24435f", "#75b8ff"], ["#4a2c39", "#ff8fa8"], ["#234236", "#5fd49a"], ["#4b3a1e", "#edbc56"], ["#38305c", "#a99bff"], ["#23464c", "#6fd3e0"]];
+const NAMEN = ["Morgenrunde", "Hügel", "Waldweg", "Abendsonne", "Nachtlauf", "Am See"];
+const bild = (i) => { const [a, b] = BUNT[i % 6]; return `<svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="200" fill="${a}"/><circle cx="${70 + i * 32}" cy="66" r="26" fill="${b}"/><path d="M0 ${150 - i * 5} Q 75 ${90 + i * 8} 150 ${140 - i * 4} T 300 ${120 + i * 5} V200 H0z" fill="${b}" opacity=".42"/><path d="M0 172 Q 90 ${130 + i * 5} 180 168 T 300 156 V200 H0z" fill="${b}" opacity=".62"/></svg>`; };
+
+const karten = $("#b1 .karten"), gross = $("#b1 .gross");
+karten.innerHTML = NAMEN.map((n, i) => `<button class="karte n-druck">${bild(i)}<span>${n}</span></button>`).join("");
+$$(".karte").forEach((k, i) => k.onclick = () => wachsen(k, () => {
+  gross.innerHTML = `${bild(i)}<div><span style="color:#fff">${NAMEN[i]}</span><button class="n-btn">Zurück</button></div>`;
+  karten.hidden = true; gross.hidden = false;
+  $("button", gross).onclick = async () => { await wachsen(gross, () => { gross.hidden = true; karten.hidden = false; return k; }); landen(k); k.focus({ preventScroll: true }); };
+  return gross;
+}));
+
+const platz = $("#b2"), tafel = $(".tafel", platz); let punkt = null;
+platz.onclick = (e) => {
+  if (tafel.contains(e.target)) return;
+  if (punkt) { aufgehen(tafel, punkt, false); punkt = null; return; }
+  const r = platz.getBoundingClientRect(); punkt = { x: e.clientX, y: e.clientY };
+  tafel.style.left = `${Math.min(r.width - 246, Math.max(16, e.clientX - r.left - 40))}px`; tafel.style.top = `${Math.min(r.height - 170, Math.max(16, e.clientY - r.top - 30))}px`;
+  aufgehen(tafel, punkt);
+};
+
+const fotos = $(".fotos"); fotos.innerHTML = NAMEN.map((_, i) => `<div class="foto">${bild(i)}</div>`).join("");
+const legen = (art) => { const b = fotos.clientWidth, f = fotos.firstElementChild, fb = f.offsetWidth, fh = f.offsetHeight, je = Math.min(3, Math.floor((b + 14) / (fb + 14)));
+  if (b) $$(".foto", fotos).forEach((k, i) => { const p = art === "stapel" ? [b / 2 - fb / 2 + (i - 2.5) * 3, 86 - i * 2, [-7, 5, -3, 8, -5, 2][i]] : art === "faecher" ? [b / 2 - fb / 2 + (i - 2.5) * Math.min(112, (b - fb) / 5.2), 76 + (i - 2.5) ** 2 * 7, (i - 2.5) * 6] : [(b - je * (fb + 14) + 14) / 2 + (i % je) * (fb + 14), 24 + Math.floor(i / je) * (fh + 14), 0]; k.style.left = `${p[0]}px`; k.style.top = `${p[1]}px`; k.style.rotate = `${p[2]}deg`; }); };
+let art = "stapel"; addEventListener("resize", () => legen(art));
+$$("[data-lage]").forEach((k) => k.onclick = () => umordnen(fotos, () => legen(art = k.dataset.lage)));
+
+const liste = $(".liste"); liste.innerHTML = ["Wetter", "Strecke", "Gruppe", "Musik"].map((n) => `<div class="ziehbar"><b>${n}</b><span class="t"><button class="n-ico" aria-label="${n} nach links">${BILDER.back}</button><button class="n-ico" aria-label="${n} nach rechts">${BILDER.next}</button></span></div>`).join("");
+const rueck = (el, um) => { const k = [...liste.children], j = k.indexOf(el) + um; if (j < 0 || j >= k.length) return; if (um < 0) k[j].before(el); else k[j].after(el); };
+$$(".ziehbar").forEach((el) => {
+  ziehen(el, (e) => { const ziel = document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest(".ziehbar")).find((x) => x && x !== el); if (ziel) { const k = [...liste.children]; rueck(el, k.indexOf(ziel) - k.indexOf(el)); } });
+  $$("button", el).forEach((b, i) => { b.onpointerdown = (e) => e.stopPropagation(); b.onclick = () => { umordnen(liste, () => rueck(el, i ? 1 : -1), { versatz: 0 }); b.focus(); }; });
+});
+
+$("#b5").onclick = (e) => { const an = $("#zwei").classList.toggle("da"); $("#eins").classList.toggle("weg", an); e.currentTarget.textContent = an ? "Schließen" : "Vergleichen"; $("#balken").innerHTML = an ? [82, 64, 45, 30].map((w, i) => `<div class="balken"><i class="n-wachs" style="width:${w}%;--i:${i + 3}"></i></div>`).join("") : ""; };
+const laden = $(".laden"), lade = () => { laden.innerHTML = [0, 3, 5].map((i) => `<div class="n-laedt">${bild(i)}</div>`).join(""); $$(".laden > div").forEach((k, i) => setTimeout(() => { k.classList.remove("n-laedt"); k.classList.add("n-fertig"); }, 1300 + i * 260)); };
+$("#b6").onclick = lade; new IntersectionObserver(([x], o) => { if (x.isIntersecting) { lade(); o.disconnect(); } }).observe(laden);
+
+// Federn als CSS-Kurve ausgerechnet, damit die Seite ohne Bibliothek läuft
+const FEDERN = [["Straff", "Bedienelemente", 420, 32, .9], ["Weich", "große Flächen", 190, 24, 1], ["Knackig", "Antwort auf Klick", 520, 26, .8]];
+function feder(k, d, m) {
+  const w = []; let x = 0, v = 0, t = 0;
+  while (t < 2 && (Math.abs(1 - x) > .001 || Math.abs(v) > .01)) { v += ((k * (1 - x) - d * v) / m) * .001; x += v * .001; if (Math.round(t * 1000) % 16 === 0) w.push(x.toFixed(4)); t += .001; }
+  return { easing: `linear(${w.join(",")},1)`, duration: t * 1000 };
+}
+$("#federn").innerHTML = FEDERN.map(([n, w]) => `<div class="feder"><div>${n}<small>${w}</small></div><div class="bahn"><i></i></div></div>`).join("");
+let rechts = false;
+$("#los").onclick = () => { rechts = !rechts; $$(".bahn i").forEach((b, i) => { const weg = b.parentElement.clientWidth - 34, von = b.style.translate || "0px"; b.style.translate = `${rechts ? weg : 0}px`; if (!ruhig()) b.animate({ translate: [von, b.style.translate] }, feder(...FEDERN[i].slice(2))); }); };
+
+// ---------- Spielgefühl: Regeln (schritt) und Darstellung (male) sind getrennt ----------
+const c = $("#spiel"), z = c.getContext("2d"), schalter = $("#gefuehl");
+const s = { y: 0, v: 0, boden: true, kiste: 1.25, treffer: 0, puffer: 0, kante: 0, halt: 0, wackeln: 0, form: 1, formV: 0, teile: [] };
+const druecke = () => { s.puffer = schalter.checked ? .12 : .001; };
+c.onpointerdown = () => { c.focus({ preventScroll: true }); druecke(); };
+c.onkeydown = (e) => { if (e.code === "Space") { e.preventDefault(); if (!e.repeat) druecke(); } };
+function schritt(dt, voll) {
+  if (s.halt > 0) { s.halt -= dt; return; }
+  s.kante = s.boden ? .09 : s.kante - dt;
+  if (s.puffer > 0 && (s.boden || (voll && s.kante > 0 && s.v <= 0))) { s.v = 2.75; s.boden = false; s.puffer = s.kante = 0; if (voll) { s.formV = 9; staub(6); } }
+  s.puffer -= dt;
+  if (!s.boden) { s.v -= (voll && s.v < 0 ? 10.5 : 7.5) * dt; s.y += s.v * dt; if (s.y <= 0) { s.y = 0; s.v = 0; s.boden = true; if (voll) { s.formV = -8; staub(5); } } }
+  s.kiste -= .62 * dt;
+  if (s.kiste < -.1) s.kiste = 1.1 + Math.random() * .5;
+  if (Math.abs(s.kiste - .28) < .045 && s.y > .1 && s.y < .52 && s.v < 0) { s.treffer++; s.v = 2.1; if (voll) { s.halt = .06; s.wackeln = 1; s.formV = 7; for (let i = 0; i < 18; i++) s.teile.push({ x: s.kiste, y: .12, vx: (Math.random() - .5) * 1.6, vy: Math.random() * 2, t: .7 }); } s.kiste = 1.15 + Math.random() * .4; $("#punkte").textContent = `${s.treffer} Treffer`; }
+  if (voll) { s.formV += ((1 - s.form) * 420 - s.formV * 20) * dt; s.form += s.formV * dt; s.wackeln = Math.max(0, s.wackeln - dt * 5); } else { s.form = 1; s.formV = s.wackeln = s.halt = 0; s.teile = []; }
+  for (const t of s.teile) { t.vy -= 6 * dt; t.x += t.vx * dt; t.y = Math.max(0, t.y + t.vy * dt); t.t -= dt; }
+  s.teile = s.teile.filter((t) => t.t > 0);
+}
+const staub = (n) => { for (let i = 0; i < n; i++) s.teile.push({ x: .28, y: .01, vx: (Math.random() - .5) * .9, vy: Math.random() * .7, t: .35 }); };
+function male(voll) {
+  const d = devicePixelRatio, w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+  const f = getComputedStyle(c), ton = (n) => f.getPropertyValue(n), m = h * .5, grund = h * .82, wk = ruhig() ? 0 : s.wackeln ** 2 * 7;
+  z.setTransform(d, 0, 0, d, (Math.random() - .5) * wk * d, (Math.random() - .5) * wk * d); z.clearRect(-20, -20, w + 40, h + 40);
+  z.fillStyle = ton("--n-line-2"); z.fillRect(-20, grund, w + 40, 1.5);
+  const gr = h * .13; z.fillStyle = ton("--n-warn"); z.beginPath(); z.roundRect(s.kiste * w - gr / 2, grund - gr, gr, gr, 5); z.fill();
+  const b = h * .13, hoch = b * s.form, breit = b / Math.max(.5, s.form), x = .28 * w, y = grund - s.y * m;
+  if (voll) { z.fillStyle = "rgba(0,0,0,.28)"; z.beginPath(); z.ellipse(x, grund + 5, breit * (.55 - s.y * .2), 4, 0, 0, 7); z.fill(); }
+  z.fillStyle = s.halt > 0 ? ton("--n-ink") : ton("--n-accent"); z.beginPath(); z.roundRect(x - breit / 2, y - hoch, breit, hoch, 9); z.fill();
+  z.fillStyle = ton("--n-ink"); for (const t of s.teile) { z.globalAlpha = Math.min(1, t.t * 2.5); z.fillRect(t.x * w - 2, grund - t.y * m - 4, 4, 4); } z.globalAlpha = 1;
+}
+let vor = performance.now(), rest = 0;
+const bildlauf = (n) => { rest += Math.min(.05, Math.max(0, (n - vor) / 1000)); vor = n; if (c.clientWidth) { const voll = schalter.checked; while (rest > 1 / 120) { schritt(1 / 120, voll); rest -= 1 / 120; } male(voll); } else rest = 0; requestAnimationFrame(bildlauf); };
+requestAnimationFrame(bildlauf);
+
+glassLight(); liquid(); segments(); lightScroller(document.scrollingElement);
+zeige(true);
+document.fonts?.ready.then(licht);
+</script>
+</body>
+</html>

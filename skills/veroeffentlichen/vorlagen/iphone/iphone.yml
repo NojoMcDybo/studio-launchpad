@@ -1,0 +1,125 @@
+# iPhone-App bauen, testen und zu TestFlight schicken, ohne eigenen Mac.
+#   Jede Änderung:           Tests und Bilder aller Ansichten (unter Actions als „bilder“ herunterladen).
+#   Marke testflight-<Nr.>:  dasselbe, danach signieren und zu TestFlight hochladen.
+#   In den Store:            von Hand in App Store Connect, mit dem Build aus TestFlight.
+# Einmalig: Secrets ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 und Variable APPLE_TEAM_ID (Settings › Secrets and variables › Actions).
+name: iPhone
+on:
+  push:
+    branches: [main]
+    tags: ['testflight-*']
+  pull_request:
+env:
+  PROJEKT: Beispiel
+  KENNUNG: de.beispiel.app
+  GERAETE: |
+    iPhone 18 Pro Max
+    iPhone Duo
+permissions:
+  contents: read
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+jobs:
+  zugang: # günstiger Linux-Rechner zuerst: falsche Schlüssel fallen auf, bevor der Mac baut
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: node werkzeug/apple.mjs
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+  bilder:
+    needs: zugang
+    if: ${{ !cancelled() && needs.zugang.result != 'failure' }}
+    runs-on: xcode-27
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v7
+      - name: Projekt erzeugen
+        run: brew install xcodegen && xcodegen generate
+      - name: Testen
+        run: |
+          xcodebuild test -quiet -project "$PROJEKT.xcodeproj" -scheme "$PROJEKT" -derivedDataPath build \
+            -destination "platform=iOS Simulator,name=$(head -1 <<< "$GERAETE")"
+      - name: Alle Ansichten fotografieren, hell und dunkel
+        run: |
+          APP=$(find build/Build/Products -maxdepth 2 -name "$PROJEKT.app" | head -1)
+          mkdir -p bilder
+          while read -r GERAET <&3; do # eigene Kanäle, damit kein Befehl die Listen leerliest
+            [ -n "$GERAET" ] || continue
+            ID=$(xcrun simctl list devices available -j | jq -r --arg n "$GERAET" '[.devices[][] | select(.name == $n)] | last | .udid // empty')
+            [ -n "$ID" ] || { echo "::warning::Kein Simulator für $GERAET auf diesem Rechner"; continue; }
+            xcrun simctl boot "$ID" 2> /dev/null || true
+            xcrun simctl bootstatus "$ID"
+            xcrun simctl install "$ID" "$APP"
+            xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100
+            while read -r ANSICHT <&4; do
+              [ -n "$ANSICHT" ] || continue
+              for STIL in light dark; do
+                xcrun simctl ui "$ID" appearance "$STIL"
+                xcrun simctl launch --terminate-running-process "$ID" "$KENNUNG" -ansicht "$ANSICHT"
+                sleep 3
+                xcrun simctl io "$ID" screenshot "bilder/${GERAET// /-}-$ANSICHT-$STIL.png"
+              done
+            done 4< <(tr -d '\r' < ansichten.txt)
+            xcrun simctl shutdown "$ID"
+          done 3<<< "$GERAETE"
+          ls bilder/*.png
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: bilder
+          path: ios/bilder
+          retention-days: 14
+  testflight:
+    needs: [zugang, bilder]
+    if: github.ref_type == 'tag'
+    runs-on: xcode-27
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+        working-directory: ios
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM: ${{ vars.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Projekt erzeugen
+        run: brew install xcodegen && xcodegen generate
+      - name: Archivieren
+        # Ohne Signatur, damit nicht bei jedem Lauf ein neues Zertifikat entsteht; die echte Signatur kommt beim Export.
+        # Hat die App Berechtigungen, beim codesign „--entitlements App/App.entitlements“ ergänzen; Erweiterungen vorher einzeln signieren.
+        run: |
+          xcodebuild archive -quiet -project "$PROJEKT.xcodeproj" -scheme "$PROJEKT" -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          codesign --force --sign - "$RUNNER_TEMP/app.xcarchive/Products/Applications/$PROJEKT.app"
+      - name: Signieren und hochladen
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          (umask 077; printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/apple.p8")
+          plutil -create xml1 "$RUNNER_TEMP/export.plist"
+          plutil -insert method -string app-store-connect "$RUNNER_TEMP/export.plist"
+          plutil -insert destination -string upload "$RUNNER_TEMP/export.plist"
+          plutil -insert signingStyle -string automatic "$RUNNER_TEMP/export.plist"
+          plutil -insert teamID -string "$TEAM" "$RUNNER_TEMP/export.plist"
+          plutil -insert manageAppVersionAndBuildNumber -bool false "$RUNNER_TEMP/export.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/app.xcarchive" -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/apple.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Schlüssel löschen
+        if: always()
+        run: rm -f "$RUNNER_TEMP/apple.p8"

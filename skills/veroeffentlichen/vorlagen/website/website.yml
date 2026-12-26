@@ -1,0 +1,80 @@
+# Website prüfen und veröffentlichen.
+#   Jede Änderung:      bauen und prüfen, nichts geht online.
+#   Veröffentlichen:    Actions › Website › Run workflow, Feld „stand“ leer lassen.
+#   Zurück:             denselben Ablauf mit einer früheren Marke starten, z. B. live-3.
+# Einmalig: Settings › Pages › Source „GitHub Actions“ und unter Settings › Secrets and variables › Actions › Variables
+# IMPRESSUM_NAME, IMPRESSUM_ANSCHRIFT (mit Kommas getrennt), IMPRESSUM_EMAIL.
+name: Website
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      stand:
+        description: Leer = neuester Stand. Für den Rückweg eine frühere Marke, z. B. live-3
+        default: ''
+env:
+  SEITE: dist # Ordner mit der fertigen Seite
+permissions:
+  contents: read
+concurrency:
+  group: website-${{ github.event_name == 'workflow_dispatch' && 'live' || github.ref }}
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.stand }}
+          fetch-depth: 0 # der ganze Verlauf wird nach Schlüsseln durchsucht
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Bauen und testen
+        if: hashFiles('package-lock.json') != ''
+        run: |
+          npm ci
+          npm run build --if-present
+          npm test --if-present
+      - name: Pflichtangaben einsetzen
+        run: node werkzeug/pflichtangaben.mjs "$SEITE" ${{ github.event_name == 'workflow_dispatch' && '--pflicht' || '' }}
+        env:
+          IMPRESSUM_NAME: ${{ vars.IMPRESSUM_NAME }}
+          IMPRESSUM_ANSCHRIFT: ${{ vars.IMPRESSUM_ANSCHRIFT }}
+          IMPRESSUM_EMAIL: ${{ vars.IMPRESSUM_EMAIL }}
+      - name: Prüfskript (kritische Funde stoppen hier)
+        run: node werkzeug/pruefe.mjs . --seite "$SEITE" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash # mit pipefail, sonst ginge der Fehlercode verloren
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ env.SEITE }}
+  veroeffentlichen:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: pruefen
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # nur für die Marke live-<Nummer>
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.live.outputs.page_url }}
+    steps:
+      - id: live
+        uses: actions/deploy-pages@v5
+      - name: Live nachprüfen
+        env:
+          ADRESSE: ${{ steps.live.outputs.page_url }}
+        run: |
+          for i in 1 2 3 4 5 6; do
+            curl -fsSL "$ADRESSE" -o seite.html && grep -qi impressum seite.html && { echo "Live: $ADRESSE"; exit 0; }
+            sleep 10
+          done
+          echo "::error::$ADRESSE ist nicht erreichbar oder zeigt kein Impressum. Rückweg: Ablauf mit der vorigen Marke starten."
+          exit 1
+      - name: Stand für den Rückweg markieren
+        if: inputs.stand == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/live-$GITHUB_RUN_NUMBER" -f sha="$GITHUB_SHA" --silent

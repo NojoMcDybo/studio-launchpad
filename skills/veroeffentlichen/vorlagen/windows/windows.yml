@@ -1,0 +1,84 @@
+# Windows-Programm (Tauri) prüfen und veröffentlichen.
+#   Jede Änderung:    Tests.
+#   Marke v1.2.3:     Tests, Installer, Entwurf unter Releases. Installierte Programme merken davon noch nichts.
+#   Veröffentlichen:  im Entwurf „Publish release“ klicken. Danach prüft der Ablauf den Download nach.
+#   Zurück:           den schlechten Release bearbeiten und wieder als Entwurf speichern.
+# Für Selbst-Updates: Secret TAURI_SIGNING_PRIVATE_KEY (und TAURI_SIGNING_PRIVATE_KEY_PASSWORD, falls vergeben).
+name: Windows
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  release:
+    types: [published]
+env:
+  PROGRAMM: Beispiel
+permissions:
+  contents: read
+jobs:
+  pruefen:
+    if: github.event_name != 'release'
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Marke passt zur Version
+        if: github.ref_type == 'tag'
+        run: |
+          VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          [ "$GITHUB_REF_NAME" = "v$VERSION" ] || { echo "::error::Marke $GITHUB_REF_NAME passt nicht zur Version $VERSION in tauri.conf.json"; exit 1; }
+      - run: npm ci
+      - run: npm test --if-present
+      - run: npm run build --if-present
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Prüfskript (kritische Funde stoppen hier)
+        run: node werkzeug/pruefe.mjs . | tee -a "$GITHUB_STEP_SUMMARY"
+  installer:
+    if: github.ref_type == 'tag' && github.event_name == 'push'
+    needs: pruefen
+    runs-on: windows-latest
+    permissions:
+      contents: write # legt den Entwurf an
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tauri build --bundles nsis
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - name: Entwurf anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node werkzeug/entwurf.mjs src-tauri/target/release/bundle/nsis entwurf
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$PROGRAMM ${GITHUB_REF_NAME#v}" --notes-file entwurf/text.md entwurf/dateien/*
+  nachpruefen:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download wie ein fremder Mensch
+        env:
+          MARKE: ${{ github.event.release.tag_name }}
+          DATEIEN: ${{ join(github.event.release.assets.*.browser_download_url, ' ') }}
+        run: |
+          for d in $DATEIEN; do curl -fsSL -o /dev/null -w "%{http_code} %{size_download} Bytes $d\n" "$d"; done
+          case "$DATEIEN" in *latest.json*)
+            NEU=$(curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json" | jq -r .version)
+            [ "v$NEU" = "$MARKE" ] || { echo "::error::Selbst-Update zeigt auf $NEU statt $MARKE"; exit 1; } ;;
+          esac

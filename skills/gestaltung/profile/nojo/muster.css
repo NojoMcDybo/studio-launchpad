@@ -1,0 +1,36 @@
+/* Bewegungsmuster des Profils „nojo“, Teil 1: was CSS allein kann. Teil 2 steht in muster.js. Braucht nojo-ui.css.
+ * Gemeinsamer Gedanke: Nichts taucht aus dem Nichts auf. Alles kommt von dort, wo man hingesehen oder geklickt hat. */
+
+/* Druck: sofort nachgeben, weich zurückfedern */
+.n-druck { transition: scale .36s var(--n-spring); }
+.n-druck:active { scale: .95; transition-duration: .07s; }
+
+/* Beiseite: Was gerade nicht dran ist, tritt zurück, bleibt aber da */
+.n-beiseite { transition: scale .55s var(--n-ease), opacity .4s var(--n-ease), filter .4s var(--n-ease); }
+.n-beiseite.weg { scale: .96; opacity: .35; filter: blur(3px); }
+
+/* Laden: ein Lichtstreifen zieht über den Platzhalter, danach deckt sich der Inhalt schräg auf */
+.n-laedt { position: relative; overflow: hidden; }
+.n-laedt > * { visibility: hidden; }
+.n-laedt::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(var(--n-streif, 255, 255, 255), .1) 50%, transparent 65%) 0 0 / 260% 100%; animation: n-streif 1.5s linear infinite; }
+:root[data-theme="light"] { --n-streif: 0, 0, 0; }
+@keyframes n-streif { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+.n-fertig > * { animation: n-aufdecken .75s cubic-bezier(.4, 0, .15, 1) backwards; }
+@keyframes n-aufdecken { from { clip-path: polygon(0 0, 0 0, 0 0); opacity: .2; } to { clip-path: polygon(0 0, 220% 0, 0 220%); opacity: 1; } }
+
+/* Balken wachsen kurz nacheinander; --i ist die Nummer der Zeile */
+.n-wachs { transform-origin: left; animation: n-wachs .8s var(--n-ease) calc(var(--i, 0) * 50ms) backwards; }
+@keyframes n-wachs { from { transform: scaleX(0); } }
+
+/* Übergänge zwischen Ansichten, gestartet von muster.js */
+::view-transition-group(n-wachsen) { animation-duration: .5s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+::view-transition-old(n-wachsen), ::view-transition-new(n-wachsen) { height: 100%; width: 100%; object-fit: cover; object-position: top; overflow: clip; border-radius: 18px; }
+html.n-kreis::view-transition-old(root), html.n-kreis::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+.n-gezogen { z-index: 5; cursor: grabbing; box-shadow: 0 22px 50px rgba(0, 0, 0, .4); }
+
+@media (prefers-reduced-motion: reduce) {
+  .n-druck, .n-beiseite { transition: none; }
+  .n-druck:active { scale: 1; opacity: .8; }
+  .n-laedt::after, .n-fertig > *, .n-wachs { animation: none; }
+}

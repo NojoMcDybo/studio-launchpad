@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio</title>
+<link rel="icon" href="zeichen.svg">
+<link rel="stylesheet" href="stil.css">
+<script type="module" src="start.js"></script>
+</head>
+<body>
+<div id="tapete" aria-hidden="true"></div>
+<div id="griff" data-tauri-drag-region></div>
+<nav id="seitenleiste" class="glas" aria-label="Bereiche"></nav>
+<main id="seite" tabindex="-1"></main>
+<section id="post" aria-label="Post" aria-live="polite"></section>
+<footer id="leiste" class="glas" aria-label="Schreiben"></footer>
+<section id="live" role="dialog" aria-modal="true" aria-label="Live-Gespräch" hidden></section>
+<div id="fenster" class="glas" role="group" aria-label="Fenster" hidden></div>
+<dialog id="blatt" class="glas"></dialog>
+<p id="hinweis" class="glas" role="alert" hidden></p>
+</body>
+</html>

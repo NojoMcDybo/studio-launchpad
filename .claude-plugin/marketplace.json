@@ -1,0 +1,8 @@
+{
+  "name": "nojo",
+  "owner": { "name": "NojoMcDybo" },
+  "description": "Launchpad für Projekte ohne Programmierkenntnisse",
+  "plugins": [
+    { "name": "studio-launchpad", "source": "./", "description": "Checkpoints, Designsprache, Veröffentlichen und unabhängige Prüfung" }
+  ]
+}

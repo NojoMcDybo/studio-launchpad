@@ -1,0 +1,39 @@
+# Daraus erzeugt XcodeGen das Xcode-Projekt, auf GitHub und ohne eigenen Mac.
+# „Beispiel“ und „de.beispiel.app“ überall ersetzen, auch oben in .github/workflows/iphone.yml.
+name: Beispiel
+options:
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0" # Version, die Menschen sehen. Die Baunummer setzt der Ablauf
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1" # nur iPhone; „1,2“ verlangt zusätzlich iPad-Bilder im Store
+    GENERATE_INFOPLIST_FILE: "YES"
+targets:
+  Beispiel:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.beispiel.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_CFBundleDisplayName: Beispiel
+        INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: "NO" # stimmt nur ohne eigene Verschlüsselung
+  BeispielTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: Beispiel
+schemes:
+  Beispiel:
+    build:
+      targets:
+        Beispiel: all
+    test:
+      targets: [BeispielTests]

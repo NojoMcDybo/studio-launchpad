@@ -1,0 +1,12 @@
+{
+  "bundle": {
+    "createUpdaterArtifacts": true,
+    "windows": { "nsis": { "installMode": "currentUser", "languages": ["German", "English"] } }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "ÖFFENTLICHER TEIL AUS: npx tauri signer generate",
+      "endpoints": ["https://github.com/BESITZER/REPO/releases/latest/download/latest.json"]
+    }
+  }
+}
