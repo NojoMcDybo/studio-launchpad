@@ -9,7 +9,6 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1.0" # Version, die Menschen sehen. Die Baunummer setzt der Ablauf
     CURRENT_PROJECT_VERSION: "1"
-    TARGETED_DEVICE_FAMILY: "1" # nur iPhone; „1,2“ verlangt zusätzlich iPad-Bilder im Store
     GENERATE_INFOPLIST_FILE: "YES"
 targets:
   Beispiel:
@@ -19,6 +18,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.beispiel.app
+        # Nur iPhone. Muss hier stehen, oben überschreibt es XcodeGen mit „1,2“. Das iPad verlangt alle vier Ausrichtungen und eigene Bilder im Store.
+        TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_CFBundleDisplayName: Beispiel
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
