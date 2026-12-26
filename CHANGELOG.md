@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.2.2
+Das Studio ist übersichtlicher: Alle Aufgaben stehen auf einer Tafel von „Geplant“ bis „Abgenommen“, das Wissen gibt es als Netz mit ziehbaren Punkten, und Einträge zeigen Abschnitte, Beispielbilder und das Urteil in einer Zeile. Jedes Bild lässt sich groß ansehen, unbewertete Bilder kann man am Stück bewerten. Die Mitarbeiter reagieren deutlich stärker auf die Maus.
+
 ## 0.2.1
 iPhone-Apps kommen leichter zu TestFlight: Ein kleines Fenster für Windows prüft die Apple-Schlüssel und trägt sie bei GitHub ein, man wählt nur noch die Datei aus. Die Anleitung nennt, was Claude in App Store Connect übernehmen kann.
 
