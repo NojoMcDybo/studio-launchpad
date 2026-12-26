@@ -58,7 +58,7 @@ Konten, Verträge, Zahlungen und Passwörter erledigt man selbst. Claude lädt h
 Im Ordner des Spiels eine Sitzung öffnen und schreiben: „Richte das Studio ein“. Danach liegt dort eine Datei „Studio starten“, ein Doppelklick öffnet das Fenster.
 
 - Unten schreibt man, was passieren soll. Claude gibt es an einen Mitarbeiter mit passender Rolle weiter, zum Beispiel Kunst, Technik oder Test.
-- Zwanzig Bereiche haben je eine eigene Seite mit Aufgaben und Prüfpunkten. Fertiges legt der Mitarbeiter zur Abnahme vor, abnehmen kann man nur selbst.
+- Zwanzig Bereiche haben je eine eigene Seite mit Aufgaben und Prüfpunkten, dazu eine Tafel mit allen Aufgaben nach Stand. Fertiges legt der Mitarbeiter zur Abnahme vor, abnehmen kann man nur selbst.
 - Bevor etwas Neues gebaut wird, sucht er heraus, wie andere Spiele es gelöst haben. Das ist eine feste Anweisung, und das Studio meldet zu dünne Vergleiche. Eine Garantie für gute Quellen ist es nicht.
 - Ideen, Bilder und Entscheidungen bekommen eine Bewertung. Daran erkennt jeder Mitarbeiter, was gilt und was nur eine Anregung ist.
 

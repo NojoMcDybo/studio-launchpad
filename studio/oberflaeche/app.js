@@ -1,6 +1,7 @@
 import { Netz } from "./netz.js";
 import { SYMBOLE } from "./symbole.js";
 import { glas } from "./glas.js";
+import { lupe } from "./lupe.js";
 import { bewege, flug, fuell, markiere, tupf } from "./bewegung.js";
 import { farbe, gesicht, lage, stimmung, TUT } from "./gesicht.js";
 
@@ -26,8 +27,9 @@ export const ARTEN = { referenz: "Referenz", figur: "Figur", welt: "Welt", ort: 
 const RAEUME = { figur: ["Figuren", "user"], ort: ["Orte", "pin"], mission: ["Missionen", "flame"], mechanik: ["Mechaniken", "bolt"], referenz: ["Bilder und Vorbilder", "eye"], technik: ["Technik", "settings"], vergleich: ["So lösen es andere", "search"], problem: ["Probleme", "warn"], frage: ["Offene Fragen", "info"] };
 const BEREICH_SYMBOL = { leitung: "kalender", recherche: "search", spieldesign: "bolt", geschichte: "document", welt: "pin", kunst: "eye", modelle: "wuerfel", licht: "sun", animation: "walk", film: "video", oberflaeche: "layout", ton: "volume", technik: "settings", werkzeuge: "sliders", test: "check", spieler: "heart", zugang: "mensch", sprachen: "forum", markt: "share", veroeffentlichung: "external" };
 const STAND_SYMBOL = { abnahme: "eye", aendern: "edit", arbeit: "bolt", bereit: "timer", fertig: "check" };
+const WEG = ["bereit", "arbeit", "abnahme", "aendern", "fertig"];
 const REIHE = ["ziel", "grundlage", "richtung", "ausarbeiten", "idee", "offen", "verworfen"];
-let chat, filter = "", artFilter = "", form = localStorage.getItem("wissen") === "ringe" ? "ringe" : "karten", seite, wahl = "", offen = "", ansicht = null, blattStand = "", zieht = false;
+let chat, filter = "", artFilter = "", form = localStorage.getItem("wissen") === "netz" ? "netz" : "karten", seite, wahl = "", offen = "", ansicht = null, gruppe = "", blattStand = "", zieht = false;
 
 const url = (p) => "/datei?p=" + encodeURIComponent(p), klein = (p) => url(p).replace("/datei", "/klein");
 export const gehe = (name, s = seite) => { location.hash = encodeURIComponent(s) + (name ? "/" + encodeURIComponent(name) : ""); };
@@ -86,8 +88,15 @@ export function stufe(e, lang = true) {
 export function bild(e, gross = false) {
   if (!e.bild) return null;
   if (e.bild.endsWith(".mp4")) return el("video.bild", { src: url(e.bild), muted: true, loop: true, playsInline: true, controls: gross, preload: "metadata", "aria-label": `Video: ${e.name}` });
-  return el("img.bild", { src: gross ? url(e.bild) : klein(e.bild), alt: gross ? `Bild zu ${e.name}` : "", decoding: "async", draggable: false });
+  return el("img.bild", { src: gross ? url(e.bild) : klein(e.bild), "data-voll": url(e.bild), alt: gross ? `Bild zu ${e.name}` : "", tabindex: gross ? 0 : null, role: gross ? "button" : null, "aria-label": gross ? `Bild zu ${e.name} groß ansehen` : null, decoding: "async", draggable: false });
 }
+/** Beispielbilder zu einem Eintrag: eigene Einträge mit Bild, die zu ihm gehören. Verbindliches zuerst, Verworfenes fehlt. */
+const beispiele = (e) => [...S.eintraege.values()].filter((x) => x.bild && x.bewertung !== "verworfen" && x.links.some((l) => l.typ === "gehoert_zu" && l.zu === e.name)).sort((a, b) => S.stufen[b.bewertung].rang - S.stufen[a.bewertung].rang);
+/** das eigene Bild oder das erste Beispielbild */
+const schau = (e) => (e.bild ? e : beispiele(e).find((x) => !x.bild.endsWith(".mp4")) ?? e);
+const kurztext = (e) => e.text.split(/^#/m)[0].replace(/[*`]|\[\[|\]\]/g, "").trim();
+/** Bilder ohne Urteil, die mit demselben Thema zuerst */
+const unbewertet = (nach) => { const t = nach?.links.find((l) => l.typ === "gehoert_zu")?.zu, w = (e) => (t && e.links.some((l) => l.zu === t) ? 0 : 1); return [...S.eintraege.values()].filter((e) => e.bild && e.bewertung === "offen" && e.name !== nach?.name).sort((a, b) => w(a) - w(b)); };
 const verweis = (name) => (S.eintraege.has(name) ? el("button.verweis", { type: "button", onclick: () => gehe(name) }, name + (S.eintraege.get(name).art === "frage" ? "?" : "")) : el("span.leer", {}, name));
 const koepfe = (l, g = 26) => l?.length > 0 && el("span.koepfe", { title: l.map((x) => x.titel).join(", ") }, ...l.slice(0, 3).map((x) => gesicht(x.id, g, { nah: true, name: `${x.titel} arbeitet daran` })));
 
@@ -135,7 +144,7 @@ const SEITE = {
       const h = new Date().getHours(), an = S.sitzungen.filter((s) => s.arbeitet).length, warten = S.sitzungen.filter((s) => !s.eltern && lage(s).art === "wartet"), unb = [...S.eintraege.values()].filter((e) => !e.bestaetigt && e.bewertung !== "verworfen"), probleme = [...S.eintraege.values()].filter((e) => e.art === "problem" && e.bewertung !== "verworfen");
       fuelle(kopf, el("h1", {}, h < 5 ? "Gute Nacht" : h < 11 ? "Guten Morgen" : h < 18 ? "Hallo" : "Guten Abend", ", ", S.projekt.person), el("div.pillen", {},
         pille(an ? "bolt" : "timer", S.da ? (an ? mehr(an, "arbeitet", "arbeiten") : "Alle ruhen") : "Keine Verbindung", () => gehe("", "team"), an ? "an" : ""), aufAbnahme().length > 0 && pille("eye", `${aufAbnahme().length} zur Abnahme`, () => gehe("", "bereiche"), "wartet"), warten.length > 0 && pille("forum", mehr(warten.length, "wartet auf dich", "warten auf dich"), () => gehe("", "team"), "wartet"),
-        naechstesTor() && pille("fahne", `Unterwegs zu: ${S.projekt.tore[naechstesTor()].name}`, () => gehe("", "bereiche")), pille("check", `${unb.length} ohne dein Urteil`, () => gehe("", "wissen")), probleme.length > 0 && pille("warn", mehr(probleme.length, "Problem", "Probleme"), () => raum("problem"))));
+        naechstesTor() && pille("fahne", `Unterwegs zu: ${S.projekt.tore[naechstesTor()].name}`, () => gehe("", "bereiche")), unbewertet().length > 0 && pille("eye", mehr(unbewertet().length, "Bild bewerten", "Bilder bewerten"), () => gehe(unbewertet()[0].name, "wissen"), "wartet"), pille("check", `${unb.length} ohne dein Urteil`, () => gehe("", "wissen")), probleme.length > 0 && pille("warn", mehr(probleme.length, "Problem", "Probleme"), () => raum("problem"))));
       const haupt = S.sitzungen.filter((s) => !s.eltern), l = haupt.filter((s) => lage(s).art !== "ruht"); karten(team, (l.length ? l : haupt).slice(0, 3).map((s) => mitarbeiter(s, false)));
       if (!haupt.length) fuelle(team, el("p.leer", {}, "In den letzten 36 Stunden hat niemand am Projekt gearbeitet. Schreib unten, womit es losgehen soll."));
       const ziel = S.eintraege.get("Zielbild"), urteil = unb.filter((e) => e.bild && !e.bild.endsWith(".mp4")).sort((a, b) => S.stufen[b.bewertung].rang - S.stufen[a.bewertung].rang).slice(0, 4), neu = S.aenderungen.slice(0, 5);
@@ -159,20 +168,21 @@ const SEITE = {
 
   wissen(w) {
     const platz = el("div.brett"), titel = el("h1"), feld = el("input", { id: "suche", type: "search", placeholder: "Suchen", "aria-label": "Im Wissen suchen", value: filter, oninput: (e) => { filter = e.target.value.trim().toLowerCase(); suche(); } });
-    const wahlK = el("div.wahl", { role: "group", "aria-label": "Darstellung" }, ...[["karten", "Karten"], ["ringe", "Ringe"]].map(([k, n]) => el("button", { type: "button", "data-f": k, onclick: () => { form = k; localStorage.setItem("wissen", k); netz?.weg(); netz = null; platz.replaceChildren(); suche(); } }, n)));
+    const wahlK = el("div.wahl", { role: "group", "aria-label": "Darstellung" }, ...[["karten", "Karten"], ["netz", "Netz"]].map(([k, n]) => el("button", { type: "button", "data-f": k, onclick: () => { form = k; localStorage.setItem("wissen", k); netz?.weg(); netz = null; platz.replaceChildren(); suche(); } }, n)));
     const art = el("select", { "aria-label": "Nach Art filtern", onchange: (e) => { artFilter = e.target.value; suche(); leiste(); } }, el("option", { value: "" }, "Alle Arten"), ...Object.entries(ARTEN).map(([k, n]) => el("option", { value: k }, n)));
-    w.append(el("header.titel.mitleiste", {}, titel, el("div.werkzeug.glas", {}, wahlK, art, feld)), platz); let netz = null, alt = "", kacheln = new Map();
+    const durch = el("button.pille.glas", { type: "button", onclick: () => gehe(unbewertet()[0].name) });
+    w.append(el("header.titel.mitleiste", {}, el("div.zeile", {}, titel, durch), el("div.werkzeug.glas", {}, wahlK, art, feld)), platz); let netz = null, alt = "", kacheln = new Map();
     const suche = () => bewege($("#seite"), () => auf(true));
     const auf = (wissen) => {
-      titel.textContent = RAEUME[artFilter]?.[0] ?? ARTEN[artFilter] ?? "Wissen"; art.value = artFilter; w.classList.toggle("mit-ringen", form === "ringe"); platz.className = form;
+      titel.textContent = RAEUME[artFilter]?.[0] ?? ARTEN[artFilter] ?? "Wissen"; art.value = artFilter; const nochOffen = unbewertet().length; durch.hidden = !nochOffen; durch.replaceChildren(symbol("eye"), mehr(nochOffen, "Bild bewerten", "Bilder bewerten")); w.classList.toggle("mit-netz", form === "netz"); platz.className = form;
       for (const b of wahlK.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.f === form)); markiere(wahlK, $(`[data-f="${form}"]`, wahlK));
-      if (form === "ringe") { netz ??= new Netz(platz); return netz.setze(wahl); }
+      if (form === "netz") { netz ??= new Netz(platz); return netz.setze(wahl); }
       if (zieht) return;
       const a = aktiv(), f = frisch(), neu = JSON.stringify([[...a], [...f], filter, artFilter]); if (!wissen && neu === alt) return; alt = neu;
       const treffer = [...S.eintraege.values()].filter(passt), vorige = kacheln; kacheln = new Map();
-      const zeige = (e) => { const d = JSON.stringify([e, a.get(e.name), f.has(e.name)]), v = vorige.get(e.name), k = v?.d === d ? v.k : kachel(e, a.get(e.name), f.has(e.name)); kacheln.set(e.name, { d, k }); return k; };
+      const zeige = (e) => { const d = JSON.stringify([e, schau(e).bild, a.get(e.name), f.has(e.name)]), v = vorige.get(e.name), k = v?.d === d ? v.k : kachel(e, a.get(e.name), f.has(e.name)); kacheln.set(e.name, { d, k }); return k; };
       fuelle(platz, ...REIHE.map((k) => {
-        const l = treffer.filter((e) => e.bewertung === k).sort((x, y) => !!y.bild - !!x.bild); if (!l.length && (filter || artFilter)) return null;
+        const l = treffer.filter((e) => e.bewertung === k).sort((x, y) => !!schau(y).bild - !!schau(x).bild); if (!l.length && (filter || artFilter)) return null;
         const b = el("section.bahn", { "data-b": k, ondragover: (ev) => { ev.preventDefault(); b.classList.add("drueber"); }, ondragleave: (ev) => { if (!b.contains(ev.relatedTarget)) b.classList.remove("drueber"); }, ondrop: (ev) => { ev.preventDefault(); b.classList.remove("drueber"); const n = ev.dataTransfer.getData("text/plain"), e = S.eintraege.get(n); if (e && e.bewertung !== k) bewerte(n, k); } },
           el("h2", {}, el("i.punkt"), S.stufen[k].name, el("small", {}, `${S.stufen[k].kurz} · ${l.length}`)), el("div.kacheln", {}, ...l.map(zeige)));
         return b;
@@ -187,44 +197,45 @@ const SEITE = {
     import("/welt/welt.js").then((m) => m.welt()).then((v) => { if (tot) return; x = v; platz.replaceChildren(); x.zeige(platz, false); blicke.append(...x.blicke.map((n) => el("button", { type: "button", onclick: () => x.flieg(n) }, n))); if (!wahl) x.flieg("Ganzes Tal"); auf(); }).catch((e) => { console.error(e); platz.replaceChildren(el("p.leer", {}, "Die 3D-Ansicht konnte nicht starten: " + e.message)); });
     const auf = () => {
       x?.setze(wahl); // @ davor: nur hinfliegen, kein Blatt öffnen
-      karten(reihe, [...S.eintraege.values()].filter((e) => e.art === "mission").sort((a, b) => S.stufen[b.bewertung].rang - S.stufen[a.bewertung].rang).map((e) => ({ k: e.name, art: "article.karte.mission.glas", d: e, baue: () => [bild(e) ?? symbol("flame"), el("div", {}, el("h3", {}, el("button.ganz", { type: "button", onclick: () => gehe(e.name) }, e.name)), stufe(e), el("small", {}, "Timer: " + (e.timer ?? "offen")))] })));
+      karten(reihe, [...S.eintraege.values()].filter((e) => e.art === "mission").sort((a, b) => S.stufen[b.bewertung].rang - S.stufen[a.bewertung].rang).map((e) => ({ k: e.name, art: "article.karte.mission.glas", d: [e, schau(e).bild], baue: () => [bild(schau(e)) ?? symbol("flame"), el("div", {}, el("h3", {}, el("button.ganz", { type: "button", onclick: () => gehe(e.name) }, e.name)), stufe(e), el("small", {}, "Timer: " + (e.timer ?? "offen")))] })));
     };
     return { auf, weg: () => (tot = true) };
   },
 
-  /** Der Weg des Spiels, was auf dein Ja wartet, und alle Bereiche */
+  /** Der Weg des Spiels, alle Aufgaben auf einer Tafel, darunter die Bereiche */
   bereiche(w) {
-    const weg = el("section.karte.weg.glas", { "data-k": "weg" }), dran = el("div.reihe.arbeiten"), wartet = el("section.gruppe", {}, el("h2", {}, "Wartet auf deine Abnahme"), dran), platz = el("div");
-    w.append(el("header.titel", {}, el("h1", {}, "Bereiche"), el("p", {}, "Aufgeteilt wie in einem großen Studio. Jeder Bereich hat eigene Prüfpunkte, und abgenommen wird nur von dir.")), weg, wartet, platz);
-    const G = new Map(); for (const [k, r] of Object.entries(S.projekt.rollen)) { if (!G.has(r.gruppe)) { const l = el("div.reihe.felder"); platz.append(el("section.gruppe", {}, el("h2", {}, r.gruppe), l)); G.set(r.gruppe, [l, []]); } G.get(r.gruppe)[1].push(k); }
-    return { auf() {
+    const weg = el("section.karte.weg.glas", { "data-k": "weg" }), t = tafel(true), platz = el("div.gruppen"), filter = el("div.filter", { role: "group", "aria-label": "Aufgaben filtern" }), G = new Map();
+    w.append(el("header.titel", {}, el("h1", {}, "Bereiche"), el("p", {}, "Links geplant, rechts abgenommen. Abnehmen kannst nur du.")), weg, el("section.gruppe", {}, el("div.kopfzeile", {}, el("h2", {}, "Aufgaben"), filter), t.w), el("section.gruppe", {}, el("h2", {}, "Alle Bereiche"), platz));
+    for (const [k, r] of Object.entries(S.projekt.rollen)) { if (!G.has(r.gruppe)) { const l = el("div.felder"); platz.append(el("section.karte.gruppenkarte.glas", {}, el("h3", {}, r.gruppe), l)); G.set(r.gruppe, [l, []]); } G.get(r.gruppe)[1].push(k); }
+    for (const n of ["", ...G.keys()]) filter.append(el("button.pille", { type: "button", "data-g": n, onclick: () => { gruppe = n; bewege($("#seite"), auf); } }, n || "Alle", el("small")));
+    const auf = () => {
       const tore = Object.entries(S.projekt.tore), jetzt = naechstesTor(), fertig = tore.filter(([k]) => torStand(k) === "fertig").length, neu = JSON.stringify(tore.map(([k]) => torStand(k)));
       if (weg.stand !== neu) {
         weg.stand = neu; const i = el("i"), bis = fertig / tore.length; fuell(i, gefuellt.get("tore") ?? 0, bis); gefuellt.set("tore", bis);
         fuelle(weg, el("div.balken", { "aria-hidden": "true" }, i), el("ol", {}, ...tore.map(([k, t]) => { const s = torStand(k); return el("li", { "data-stand": s === "fertig" ? "fertig" : k === jetzt ? "jetzt" : "" }, el("button", { type: "button", onclick: () => oeffne("tor:" + k) }, el("span.kreis", {}, symbol(s === "fertig" ? "check" : "fahne")), el("strong", {}, t.name), el("small", {}, s === "fertig" ? "abgenommen" : s === "abnahme" ? "wartet auf dein Ja" : t.kurz))); })));
       }
-      const a = aufAbnahme(); wartet.hidden = !a.length; karten(dran, a.map(aufgabenkarte));
+      const alle = [...S.aufgaben.values()], von = (a) => S.projekt.rollen[a.bereich].gruppe; if (gruppe && !alle.some((a) => von(a) === gruppe)) gruppe = "";
+      for (const b of filter.children) { const n = alle.filter((a) => !b.dataset.g || von(a) === b.dataset.g).length; b.setAttribute("aria-pressed", String(b.dataset.g === gruppe)); b.hidden = !n && !!b.dataset.g; b.lastChild.textContent = n; }
+      t.auf(alle.filter((a) => !gruppe || von(a) === gruppe));
       for (const [l, ks] of G.values()) karten(l, ks.map((k) => {
-        const r = S.projekt.rollen[k], leute = imBereich(k), auf = [...S.aufgaben.values()].filter((x) => x.bereich === k && !x.tor), zahl = Object.entries(S.projekt.staende).map(([s, n]) => [s, n, auf.filter((x) => x.stand === s).length]).filter(([, , n]) => n);
-        const spaeter = tore.findIndex(([t]) => t === r.ab) > tore.findIndex(([t]) => t === jetzt) && jetzt;
-        return { k: "b:" + k, art: "article.karte.feld.glas", d: [leute.map((s) => [s.id, s.titel]), zahl, spaeter], baue: (e) => { e.dataset.leer = String(!leute.length && !auf.length); return [
-          el("span.zeichen", {}, symbol(BEREICH_SYMBOL[k])), el("div", {}, el("h3", {}, el("button.ganz", { type: "button", onclick: () => gehe(k, "bereich") }, r.name)), el("p.unter", {}, r.kurz),
-            zahl.length ? el("div.zahlen", {}, ...zahl.map(([s, n, z]) => el("span.stand", { "data-stand": s }, symbol(STAND_SYMBOL[s]), `${z} ${n}`))) : !leute.length && el("small", {}, spaeter ? `Wird ab „${S.projekt.tore[r.ab].name}“ wichtig` : "Noch niemand da")), koepfe(leute, 30)]; } };
+        const r = S.projekt.rollen[k], leute = imBereich(k), auf = alle.filter((x) => x.bereich === k && !x.tor), zahl = WEG.map((s) => [s, auf.filter((x) => x.stand === s).length]).filter(([, n]) => n), spaeter = tore.findIndex(([t]) => t === r.ab) > tore.findIndex(([t]) => t === jetzt) && jetzt;
+        return { k: "b:" + k, art: "article.feld", d: [leute.map((s) => [s.id, s.titel]), zahl, spaeter], baue: (e) => { e.dataset.leer = String(!leute.length && !auf.length); return [
+          el("span.zeichen", {}, symbol(BEREICH_SYMBOL[k])), el("div", {}, el("h4", {}, el("button.ganz", { type: "button", title: r.kurz, onclick: () => gehe(k, "bereich") }, r.name)),
+            zahl.length ? el("div.anteile", { role: "img", "aria-label": zahl.map(([s, n]) => `${n} ${S.projekt.staende[s]}`).join(", ") }, ...zahl.flatMap(([s, n]) => Array.from({ length: n }, () => el("i", { "data-stand": s })))) : el("small", {}, spaeter ? `ab „${S.projekt.tore[r.ab].name}“` : r.kurz)), koepfe(leute, 30), auf.length > 0 && el("strong.zahl", {}, auf.length)]; } };
       }));
-    } };
+    };
+    return { auf };
   },
 
-  /** Ein Bereich: seine Aufgaben nach Stand, wer hier arbeitet, was geprüft wird */
+  /** Ein Bereich: seine Aufgaben auf der Tafel, wer hier arbeitet, was geprüft wird */
   bereich(w) {
-    const k = wahl, r = S.projekt.rollen[k], links = el("div.spalte"), leute = el("div.reihe.team"), wissen = el("section.karte.glas", { "data-k": "wissen" }), leer = el("section.karte.glas", { "data-k": "leer" }, el("h3", {}, "Noch keine Aufgabe"), el("p.unter", {}, "Ein Klick legt dir den Satz unten in die Schreibleiste."),
+    const k = wahl, r = S.projekt.rollen[k], t = tafel(false), leute = el("div.reihe.team"), wissen = el("section.karte.glas", { "data-k": "wissen" }), leer = el("section.karte.glas", { "data-k": "leer" }, el("h3", {}, "Noch keine Aufgabe"), el("p.unter", {}, "Ein Klick legt dir den Satz unten in die Schreibleiste."),
       ...[["spark", "Vorschlagen lassen", `Schau dir den Stand des Spiels an und schlag mir drei Aufgaben für den Bereich „${r.name}“ vor, mit „Fertig, wenn …“.`], ["check", "Vorhandenes prüfen", `Prüf, was wir im Bereich „${r.name}“ schon haben, Punkt für Punkt gegen die Prüfpunkte, und leg mir das Ergebnis zur Abnahme vor.`]].map(([s, n, t]) => el("button.schritt", { type: "button", onclick: () => frage(t) }, symbol(s), el("span", {}, el("strong", {}, n), el("small", {}, t)))));
-    w.append(el("header.titel", {}, el("button.pille.glas", { type: "button", onclick: () => gehe("", "bereiche") }, symbol("back"), "Alle Bereiche"), el("h1", {}, el("span.zeichen", {}, symbol(BEREICH_SYMBOL[k])), r.name), el("p", {}, r.kurz)), el("div.zwei-spalten", {}, links,
-      el("div.spalte", {}, el("section.gruppe", {}, el("h2", {}, "Wer hier arbeitet"), leute), el("section.karte.glas", { "data-k": "punkte" }, el("h3", {}, "Das wird geprüft"), el("ul.punkte", {}, ...r.punkte.map((p) => el("li", {}, el("i.punkt"), el("span", {}, p))))), wissen)));
-    const G = Object.entries(S.projekt.staende).map(([s, n]) => { const l = el("div.reihe.arbeiten"), e = el("section.gruppe", {}, el("h2", {}, n), l); links.append(e); return [s, e, l]; }); links.append(leer);
+    w.append(el("header.titel", {}, el("button.pille.glas", { type: "button", onclick: () => gehe("", "bereiche") }, symbol("back"), "Alle Bereiche"), el("h1", {}, el("span.zeichen", {}, symbol(BEREICH_SYMBOL[k])), r.name), el("p", {}, r.kurz)), t.w, leer,
+      el("div.drei-spalten", {}, el("section.gruppe", {}, el("h2", {}, "Wer hier arbeitet"), leute), el("section.karte.glas", { "data-k": "punkte" }, el("h3", {}, "Das wird geprüft"), el("ul.punkte", {}, ...r.punkte.map((p) => el("li", {}, el("i.punkt"), el("span", {}, p))))), wissen));
     return { auf() {
       const l = imBereich(k), frei = l.find((s) => S.team.has(s.id)); chat.richte(frei?.id ?? (k === "leitung" ? "claude" : "neu:" + k), k);
-      const auf = [...S.aufgaben.values()].filter((a) => a.bereich === k).sort((a, b) => b.t - a.t); leer.hidden = auf.length > 0;
-      for (const [s, e, platz] of G) { const x = auf.filter((a) => a.stand === s); e.hidden = !x.length; karten(platz, x.map(aufgabenkarte)); }
+      const auf = [...S.aufgaben.values()].filter((a) => a.bereich === k); leer.hidden = auf.length > 0; t.w.hidden = !auf.length; t.auf(auf);
       if (l.length) karten(leute, l.map((s) => mitarbeiter(s, false))); else if (!leute.querySelector(".leer")) leute.replaceChildren(el("p.leer.karte.glas", {}, "Noch niemand. Schreib unten los, dann fängt hier jemand an."));
       const da = [...S.eintraege.values()].filter((e) => r.wissen.includes(e.art) && e.bewertung !== "verworfen").sort((a, b) => S.stufen[b.bewertung].rang - S.stufen[a.bewertung].rang).slice(0, 12), neu = JSON.stringify(da.map((e) => [e.name, e.bewertung])); wissen.hidden = !da.length;
       if (wissen.stand !== neu) { wissen.stand = neu; fuelle(wissen, el("h3", {}, "Wissen dazu"), el("div.marken", {}, ...da.map((e) => el("button.pille", { type: "button", onclick: () => gehe(e.name, "wissen"), "data-b": e.bewertung }, el("i.punkt"), e.name)))); }
@@ -243,7 +254,7 @@ const SEITE = {
       if (neu !== rest.stand) {
         rest.stand = neu; const b = bilder.find((x) => x.bild === gewaehlt) ?? bilder[0];
         fuelle(text, schild, el("h1", {}, s.titel), el("p.was", {}, jetzt(s)), balken(s), S.team.get(id)?.drueben && el("p.unter", {}, id === "desktop" ? "Bedient Bildschirm, Programme und Browser. Er sitzt in der Claude-App und holt sich seine Aufträge von hier." : "Ist gerade in der Claude-App. Schreibst du ihm hier, kommt er mit allem Neuen zurück ins Studio."), !s.studio && el("p.unter", {}, eltern ? `Hilft „${eltern.titel}“. Schreib am besten dort.` : s.arbeitet ? "Arbeitet gerade in der Claude-App. Sobald er fertig ist, kannst du ihm hier schreiben." : "Kommt aus der Claude-App. Schreibst du ihm hier, macht er mit seinem ganzen Wissen im Studio weiter. Das Original bleibt unverändert."));
-        fuelle(rest, b && el("section.karte.glas", {}, el("h2", {}, "Bildschirm"), el("img.schirm", { src: b.bild, alt: b.titel }), bilder.length > 1 && el("div.streifen", {}, ...bilder.map((x) => el("button", { type: "button", "aria-label": x.titel, title: x.titel, "aria-pressed": String(x === b), onclick: () => { gewaehlt = x.bild; auf(); } }, el("img", { src: x.bild, alt: "" }))))),
+        fuelle(rest, b && el("section.karte.glas", {}, el("h2", {}, "Bildschirm"), el("img.schirm", { src: b.bild, alt: b.titel, tabindex: 0, role: "button", title: "Groß ansehen" }), bilder.length > 1 && el("div.streifen", {}, ...bilder.map((x) => el("button", { type: "button", "aria-label": x.titel, title: x.titel, "aria-pressed": String(x === b), onclick: () => { gewaehlt = x.bild; auf(); } }, el("img", { src: x.bild, alt: "" }))))),
           s.plan.length > 0 && el("section.karte.glas", {}, el("h2", {}, "Plan"), el("ol.plan", {}, ...s.plan.map((p) => el("li", { "data-stand": p.stand }, el("span.sr", {}, { completed: "erledigt: ", in_progress: "jetzt: " }[p.stand] ?? "offen: "), p.text)))),
           (h.length > 0 || quellen.length > 0) && el("section.karte.glas", {}, h.length > 0 && el("h2", {}, "Helfer"), h.length > 0 && el("div.helfer", {}, ...h.map((x) => el("button.pille", { type: "button", onclick: () => zu(x.id) }, gesicht(x.id, 28, { nah: true }), x.titel, el("small", {}, lage(x).wort)))), quellen.length > 0 && el("h2", {}, "Benutztes Wissen"), quellen.length > 0 && el("div.marken", {}, ...quellen.map((n) => el("button.pille", { type: "button", onclick: () => gehe(n, "wissen"), "data-b": S.eintraege.get(n).bewertung }, el("i.punkt"), n)))),
           s.ereignisse.length > 0 && el("section.karte.glas", {}, el("div.zeile", {}, el("h2", {}, "Letzte Schritte"), S.projekt.welt && el("button.pille", { type: "button", onclick: () => gehe("@" + id, "welt") }, symbol("pin"), "In der Welt zeigen")), el("ol.schritte", {}, ...s.ereignisse.slice(0, 25).map(schritt))));
@@ -255,7 +266,7 @@ const SEITE = {
 };
 const pille = (s, t, f, an = "") => el("button.pille.glas", { type: "button", onclick: f, "data-an": an }, symbol(s), t);
 const kachel = (e, wer, neu) => el("article.kachel", { "data-k": e.name, "data-b": e.bewertung, "data-aktiv": !!wer || null, "data-frisch": neu || null, draggable: true, ondragstart: (ev) => { ev.dataTransfer.setData("text/plain", e.name); ev.dataTransfer.effectAllowed = "move"; zieht = true; }, ondragend: () => (zieht = false) },
-  bild(e), el("div", {}, el("h3", {}, el("button.ganz", { type: "button", onclick: () => gehe(e.name) }, e.name)), !e.bild && el("p", {}, e.text.replace(/[*`]|\[\[|\]\]/g, "").slice(0, 110)), el("small", {}, ARTEN[e.art] ?? e.art, !e.bestaetigt && e.bewertung !== "offen" && " · Vorschlag")), wer && el("span.leser", { title: wer.map((x) => `${x.titel} ${TUT[x.art]?.[0] ?? "arbeitet hier"}`).join(", ") }, ...wer.slice(0, 2).map((x) => el("span", {}, gesicht(x.id, 76, { nah: false, name: `${x.titel} ${TUT[x.art]?.[0] ?? "arbeitet hier"}` }), symbol(TUT[x.art]?.[3] ?? "document")))));
+  bild(schau(e)), el("div", {}, el("h3", {}, el("button.ganz", { type: "button", onclick: () => gehe(e.name) }, e.name)), !schau(e).bild && el("p", {}, kurztext(e).slice(0, 110)), el("small", {}, ARTEN[e.art] ?? e.art, !e.bestaetigt && e.bewertung !== "offen" && " · Vorschlag")), wer && el("span.leser", { title: wer.map((x) => `${x.titel} ${TUT[x.art]?.[0] ?? "arbeitet hier"}`).join(", ") }, ...wer.slice(0, 2).map((x) => el("span", {}, gesicht(x.id, 76, { nah: false, name: `${x.titel} ${TUT[x.art]?.[0] ?? "arbeitet hier"}` }), symbol(TUT[x.art]?.[3] ?? "document")))));
 function raum(a) { artFilter = a; filter = ""; form = "karten"; if (seite === "wissen") { zeichne(); } else gehe("", "wissen"); }
 
 // ---- Blatt: Eintrag groß
@@ -270,22 +281,35 @@ function blatt() {
   b.replaceChildren(r, el("button.rund.zu", { type: "button", "aria-label": "Schließen", title: "Schließen", onclick: schliesse }, symbol("close")));
   if (!b.open) { b.showModal(); b.style.transformOrigin = `${tipp.x - b.offsetLeft}px ${tipp.y - b.offsetTop}px`; } r.scrollTop = rolle; // wächst aus der Karte, auf die man getippt hat
 }
+/** Text mit Überschriften → Abschnitte; was davor steht, ist die Kurzfassung */
+function abschnitte(t) {
+  const aus = [el("div.kurz")]; for (const n of chat.text(t)) { if (n.localName === "h4") aus.push(el("section.abschnitt", {}, el("h3", {}, ...n.childNodes))); else aus.at(-1).append(n); }
+  return aus;
+}
 function blattEintrag(e) {
-  const her = [...S.eintraege.values()].flatMap((x) => x.links.filter((l) => l.zu === e.name).map((l) => ({ typ: l.typ, von: x.name }))), wer = aktiv().get(e.name) ?? [], s = S.stufen[e.bewertung];
+  const her = [...S.eintraege.values()].flatMap((x) => x.links.filter((l) => l.zu === e.name).map((l) => ({ typ: l.typ, von: x.name }))), wer = aktiv().get(e.name) ?? [], s = S.stufen[e.bewertung], vorbilder = beispiele(e), rest = e.bild ? unbewertet(e) : [];
   const feld = (id, name, wert, ph) => el("label", {}, name, el("input", { id, value: wert ?? "", placeholder: ph, maxLength: 400, autocomplete: "off" })), nimm = () => ({ grund: $("#f-grund").value, gilt_fuer: $("#f-gilt").value, nicht_fuer: $("#f-nicht").value });
-  return { stand: JSON.stringify([e, her, wer]), baue: () => {
-    const gruppen = {};
+  const durch = e.bewertung === "offen" && rest.length > 0; // Bilder am Stück: nach dem Urteil kommt gleich das nächste
+  const urteil = async (ev, k) => { const f = nimm(); ev.currentTarget.blur(); if (!(await bewerte(e.name, k, f))) return; blattStand = ""; if (durch) { hinweis(`${e.name}: ${S.stufen[k].name}. Noch ${mehr(rest.length, "Bild", "Bilder")}.`); gehe(rest[0].name); } };
+  return { stand: JSON.stringify([e, her, wer, vorbilder.map((x) => [x.name, x.bewertung]), durch && rest.length]), baue: () => {
+    const gruppen = {}, zeigen = new Set(vorbilder.map((x) => x.name));
     for (const l of e.links) (gruppen[l.typ === "erwaehnt" ? "erwähnt" : S.verbindungen[l.typ]] ??= []).push(l.zu);
-    for (const l of her) if (!e.links.some((x) => x.zu === l.von)) (gruppen[l.typ === "widerspricht" ? "widerspricht" : "wird benutzt von"] ??= []).push(l.von);
-    return [bild(e, true), el("div.inhalt", {},
-      el("p.art", {}, ARTEN[e.art] ?? e.art, wer.length > 0 && el("span.jetzt", {}, koepfe(wer, 26), `${wer.map((x) => x.titel).join(", ")} arbeitet gerade damit`)), el("h2", {}, e.name),
-      el("div.regel", { "data-b": e.bewertung }, stufe(e), el("p", {}, s.regel)), ...chat.text(e.text),
-      el("div.pillen", {}, el("button.knopf", { type: "button", onclick: () => frage(`Zu [[${e.name}]]: `) }, "Mit Claude darüber reden"), e.ort && S.projekt.welt && el("button.knopf", { type: "button", onclick: () => { gehe("@" + e.name, "welt"); } }, "In der Welt zeigen")),
-      el("fieldset.bewerten", {}, el("legend", {}, "Dein Urteil"),
-        el("div.knoepfe", {}, ...Object.entries(S.stufen).map(([k, x]) => el("button", { type: "button", "data-b": k, "aria-pressed": String(k === e.bewertung && e.bestaetigt), onclick: async (ev) => { const f = nimm(); ev.currentTarget.blur(); if (await bewerte(e.name, k, f)) blattStand = ""; } }, el("strong", {}, el("i.punkt"), x.name), el("small", {}, x.kurz)))),
-        feld("f-gilt", "Gilt für", e.gilt_fuer, "z. B. Licht und Himmel"), feld("f-nicht", "Nicht für", e.nicht_fuer, "z. B. Farbe der Mauern"), feld("f-grund", "Warum", "", "wird beim Klick auf eine Stufe gespeichert")),
-      Object.keys(gruppen).length > 0 && el("dl.links", {}, ...Object.entries(gruppen).flatMap(([k, v]) => [el(k === "widerspricht" ? "dt.streit" : "dt", {}, k), el("dd", {}, ...v.map(verweis))])),
-      el("dl.angaben", {}, ...[["Timer", e.timer], ["Beleg", e.beleg], ["Lizenz", e.lizenz], ["KI erlaubt", e.ki], ["Dateien", e.dateien.join("\n")]].filter(([, v]) => v).flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])))];
+    for (const l of her) if (!zeigen.has(l.von) && !e.links.some((x) => x.zu === l.von)) (gruppen[l.typ === "widerspricht" ? "widerspricht" : "wird benutzt von"] ??= []).push(l.von);
+    const angaben = [["Timer", e.timer], ["Gilt für", e.gilt_fuer], ["Nicht für", e.nicht_fuer], ["Lizenz", e.lizenz], ["KI erlaubt", e.ki], ["Beleg", e.beleg]].filter(([, v]) => v), [kurz, ...teile] = abschnitte(e.text);
+    return [bild(schau(e), true), el("div.inhalt", {},
+      el("header.blattkopf", {}, el("p.art", {}, ARTEN[e.art] ?? e.art, !e.bild && schau(e) !== e && el("span", {}, `Bild: ${schau(e).name}`), wer.length > 0 && el("span.jetzt", {}, koepfe(wer, 26), `${wer.map((x) => x.titel).join(", ")} arbeitet gerade damit`)), el("h2", {}, e.name), kurz),
+      el("fieldset.bewerten", {}, el("legend.sr", {}, "Dein Urteil"),
+        el("div.stufen", {}, ...Object.entries(S.stufen).map(([k, x]) => el("button", { type: "button", title: x.kurz, "data-b": k, "aria-pressed": String(k === e.bewertung), "data-vorschlag": k === e.bewertung && !e.bestaetigt && k !== "offen" ? "" : null, onclick: (ev) => urteil(ev, k) }, el("i.punkt"), x.name))),
+        el("p.unter", {}, !e.bestaetigt && e.bewertung !== "offen" && el("strong", {}, "Vorschlag von Claude, ein Klick bestätigt. "), s.kurz + "."),
+        el("details", {}, el("summary", {}, symbol("next"), "Genauer sagen"), el("div.felderreihe", {}, feld("f-gilt", "Gilt für", e.gilt_fuer, "z. B. Licht und Himmel"), feld("f-nicht", "Nicht für", e.nicht_fuer, "z. B. Farbe der Mauern"), feld("f-grund", "Warum", "", "wird beim Klick auf eine Stufe gespeichert"))),
+        durch && el("button.pille.weiter", { type: "button", onclick: () => gehe(rest[0].name) }, `Überspringen, noch ${mehr(rest.length, "Bild", "Bilder")}`, symbol("next"))),
+      vorbilder.length > 0 && el("section", {}, el("h3", {}, "Beispielbilder"), el("div.vorbilder", {}, ...vorbilder.map((x) => el("button", { type: "button", onclick: () => gehe(x.name) }, bild(x), el("span", {}, x.name), stufe(x))))),
+      el("div.blattspalten", { "data-breit": teile.length ? null : "" }, el("div.teile", {}, ...teile),
+        el("aside", {}, angaben.length > 0 && el("section", {}, el("h3", {}, "Auf einen Blick"), el("dl.angaben", {}, ...angaben.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v))))),
+          Object.keys(gruppen).length > 0 && el("section", {}, el("h3", {}, "Hängt zusammen mit"), el("dl.links", {}, ...Object.entries(gruppen).map(([k, v]) => el("div", {}, el(k === "widerspricht" ? "dt.streit" : "dt", {}, k), el("dd", {}, ...v.map(verweis)))))),
+          e.dateien.length > 0 && el("details", {}, el("summary", {}, symbol("next"), mehr(e.dateien.length, "Datei", "Dateien")), el("ul.dateien", {}, ...e.dateien.map((d) => el("li", {}, el("code", {}, d)))))),
+      ),
+      el("div.pillen", {}, el("button.knopf", { type: "button", onclick: () => frage(`Zu [[${e.name}]]: `) }, "Mit Claude darüber reden"), e.ort && S.projekt.welt && el("button.knopf", { type: "button", onclick: () => { gehe("@" + e.name, "welt"); } }, "In der Welt zeigen")))];
   } };
 }
 // ---- Aufgaben und Tore
@@ -295,7 +319,17 @@ const torStand = (k) => [...S.aufgaben.values()].find((a) => a.tor === k)?.stand
 const naechstesTor = () => Object.keys(S.projekt.tore).find((k) => torStand(k) !== "fertig");
 const imBereich = (k) => S.sitzungen.filter((s) => S.team.get(s.id)?.rolle === k);
 const stand = (a) => el("span.stand", { "data-stand": a.stand }, symbol(STAND_SYMBOL[a.stand]), S.projekt.staende[a.stand]);
-const aufgabenkarte = (a) => ({ k: "a:" + a.name, art: "article.karte.aufgabe.glas", d: a, baue: () => [bild(a), el("div", {}, stand(a), el("h3", {}, el("button.ganz", { type: "button", onclick: () => oeffne(a.name) }, a.name)), el("p.unter", {}, a.fertig_wenn ? `Fertig, wenn ${a.fertig_wenn}` : a.text.replace(/[*#>`]|\[\[|\]\]/g, "").slice(0, 120)), el("small", {}, [S.projekt.rollen[a.bereich].name, a.wer, ["abnahme", "fertig"].includes(a.stand) && (([ja, von]) => `${ja} von ${von} geprüft`)([a.punkte.filter((p) => p.ok).length, pruefpunkte(a, sollpunkte(a)).length])].filter(Boolean).join(" · ")))] });
+const geprueft = (a) => { const l = pruefpunkte(a, sollpunkte(a)); return [l.filter((p) => p.ok).length, l.length]; };
+const aufgabenkarte = (a, mitBereich) => ({ k: "a:" + a.name, art: "article.aufgabe", d: [a, mitBereich], baue: (k) => {
+  k.dataset.stand = a.stand; const [ja, von] = geprueft(a), w = a.wer && S.sitzungen.find((s) => s.titel.toLowerCase() === a.wer.toLowerCase());
+  return [bild(a), el("div", {}, mitBereich && el("small.woher", {}, symbol(BEREICH_SYMBOL[a.bereich]), S.projekt.rollen[a.bereich].name), el("h3", {}, el("button.ganz", { type: "button", onclick: () => oeffne(a.name) }, a.name)), a.fertig_wenn && el("p", {}, `Fertig, wenn ${a.fertig_wenn}`),
+    (a.wer || ja > 0) && el("footer", {}, w && gesicht(w.id, 24, { nah: true }), a.wer && el("small", {}, a.wer), ja > 0 && el("small.ok", {}, symbol("check"), `${ja} von ${von}`)))];
+} });
+/** Aufgaben als Tafel: eine Spalte je Stand, von geplant bis abgenommen */
+function tafel(mitBereich) {
+  const w = el("div.tafel"), reihe = Object.keys(S.projekt.rollen), sp = WEG.map((s) => { const l = el("div.liste"), n = el("small"), e = el("section.spur", { "data-stand": s }, el("h3", {}, symbol(STAND_SYMBOL[s]), S.projekt.staende[s], n), l); w.append(e); return [s, e, l, n]; });
+  return { w, auf(alle) { for (const [s, e, l, n] of sp) { const x = alle.filter((a) => a.stand === s).sort((a, b) => (s === "abnahme" ? a.t - b.t : reihe.indexOf(a.bereich) - reihe.indexOf(b.bereich) || a.name.localeCompare(b.name, "de"))); n.textContent = x.length || ""; e.dataset.leer = String(!x.length); karten(l, x.map((a) => aufgabenkarte(a, mitBereich))); } w.style.setProperty("--spuren", sp.map(([, , l]) => (l.children.length ? `minmax(0, ${Math.min(4, 1 + l.children.length / 3)}fr)` : "minmax(142px, 0.5fr)")).join(" ")); } };
+}
 /** Prüfpunkte des Bereichs oder Tors, dazu was die Aufgabe selbst nennt. Was niemand angesehen hat, steht als „nicht geprüft“ da. */
 const sollpunkte = (a) => (a.tor ? S.projekt.tore[a.tor] : S.projekt.rollen[a.bereich]).punkte;
 function pruefpunkte(a, soll) {
@@ -348,7 +382,7 @@ function weg() {
 }
 
 export function starte(c) {
-  chat = c; glas(); addEventListener("hashchange", weg); addEventListener("pointerdown", (e) => { tipp = { x: e.clientX, y: e.clientY }; }, { capture: true, passive: true }); addEventListener("resize", () => S.da && ansicht && leiste());
+  chat = c; glas(); lupe(); addEventListener("hashchange", weg); addEventListener("pointerdown", (e) => { tipp = { x: e.clientX, y: e.clientY }; }, { capture: true, passive: true }); addEventListener("resize", () => S.da && ansicht && leiste());
   const b = $("#blatt"); b.addEventListener("cancel", (e) => { e.preventDefault(); schliesse(); }); b.addEventListener("click", (e) => { if (e.target === b) schliesse(); });
   addEventListener("keydown", (e) => { if (e.key === "/" && !e.target.matches("input,select,textarea")) { e.preventDefault(); if (seite !== "wissen") gehe("", "wissen"); setTimeout(() => $("#suche")?.focus(), 60); } if (e.key === "k" && e.ctrlKey) { e.preventDefault(); $("#feld").focus(); } });
   const f = window.__TAURI__?.window?.getCurrentWindow(); // nur im eigenen Programm

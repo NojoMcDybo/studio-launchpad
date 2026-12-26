@@ -163,3 +163,13 @@ test("Dienst: nur eigene Seite, nur erlaubte Dateien, Bewertung wird gespeichert
   const k = lies(fs.readFileSync(path.join(kopie, "Exo One.md"), "utf8")).kopf; assert.equal(k.bewertung, "verworfen"); assert.equal(k.bewertet_von, "Zoë"); assert.match(k.beleg, /zu "glatt"$/); assert.equal(k.gilt_fuer, "Schwung, schnelle Kamera");
   assert.match(fs.readFileSync(path.join(tmp, "UEBERSICHT.md"), "utf8"), /\*\*Exo One\*\* \(referenz\).*Grund: .*glatt/);
 });
+
+test("Netz: Verbundenes rückt zusammen, nichts überdeckt sich, die Rechnung kommt zur Ruhe", async () => {
+  const { schritt } = await import("./oberflaeche/kraefte.js");
+  const p = Array.from({ length: 40 }, () => ({ x: 0, y: 0, vx: 0, vy: 0, r: 5 })), federn = p.slice(1, 8).map((a) => [p[0], a, 0.5]); // alle auf einem Fleck, der schlimmste Anfang
+  for (let i = 0; i < 400; i++) schritt(p, federn, 1 - i / 400);
+  const weit = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), mittel = (l) => l.reduce((s, a) => s + weit(p[0], a), 0) / l.length;
+  assert.ok(p.every((a) => Number.isFinite(a.x + a.y) && Math.hypot(a.x, a.y) < 1500));
+  for (const [i, a] of p.entries()) for (const b of p.slice(i + 1)) assert.ok(weit(a, b) > 10, `zu nah: ${weit(a, b)}`);
+  assert.ok(mittel(p.slice(1, 8)) < mittel(p.slice(8)));
+});
