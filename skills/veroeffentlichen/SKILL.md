@@ -38,7 +38,7 @@ Hat das Projekt schon einen funktionierenden Ablauf, bleibt er. Vergleiche ihn m
 Store-Regeln, Preise und Rechtliches in den Wege-Dateien tragen ein Datum. Ist es älter als drei Monate oder hängt eine Entscheidung daran, sieh an der verlinkten offiziellen Stelle nach, bevor du dich darauf berufst.
 
 ## Was nur die Person tun kann
-Konten anlegen, Verträge annehmen, bezahlen, Passwörter und Schlüssel eintragen, Prüffragen der Stores beantworten. Gib dafür eine kurze Liste mit Link und genauer Stelle und warte. Lies Schlüssel nie aus dem Chat und bitte nie darum. Einen Schlüssel als Datei trägt sie so ein, dass er nicht im Verlauf landet: im Browser unter Repository › Settings › Secrets and variables › Actions.
+Konten anlegen, Verträge annehmen, bezahlen, Passwörter und Schlüssel eintragen, Prüffragen der Stores beantworten. Gib dafür eine kurze Liste mit Link und genauer Stelle und warte. Lies Schlüssel nie aus dem Chat und bitte nie darum. Einen Schlüssel als Datei trägt sie so ein, dass er nicht im Verlauf landet: im Browser unter Repository › Settings › Secrets and variables › Actions. Für Apple-Schlüssel gibt es unter Windows ein Fenster, in dem sie nur die Datei auswählt: [wege/iphone.md](wege/iphone.md#schlüssel-eintragen-mit-dem-fenster).
 
 ## Fertig, wenn
 die Version dort erreichbar ist, wo Menschen sie holen, die Nachprüfung bestanden ist, `docs/STAND.md` Version, Datum und Rückweg nennt und Checkpoint 5 geführt wurde.

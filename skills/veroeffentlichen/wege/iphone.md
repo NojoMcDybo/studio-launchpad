@@ -5,7 +5,7 @@ Stand 23.12.2026.
 **Vorlage:** [vorlagen/iphone/](../vorlagen/iphone/) · **Kosten:** Apple Developer Program 99 € im Jahr. Mac-Rechner bei GitHub: in öffentlichen Repos kostenlos, in privaten verbrauchen sie das Freikontingent deutlich schneller als Linux ([Preise](https://docs.github.com/en/billing/reference/actions-runner-pricing)).
 
 ## Vorlage einrichten
-1. Inhalt nach Muster übernehmen: `project.yml`, Ordner `App/` und `Tests/`, `ansichten.txt` in den Ordner `ios/`, `apple.mjs` nach `werkzeug/`, `iphone.yml` nach `.github/workflows/`.
+1. Inhalt nach Muster übernehmen: `project.yml`, Ordner `App/` und `Tests/`, `ansichten.txt` in den Ordner `ios/`, `apple.mjs` und `schluessel.ps1` nach `werkzeug/`, `iphone.yml` nach `.github/workflows/`.
 2. In `project.yml` Name und Kennung (`de.beispiel.app`) ersetzen, in `iphone.yml` oben dieselben Werte.
 3. Eigenes App-Symbol als `App/Assets.xcassets/AppIcon.appiconset/icon.png`, 1024 × 1024, ohne Transparenz.
 4. Jede Ansicht, die man sehen soll, bekommt eine Zeile in `ansichten.txt`. Der Ablauf öffnet sie im Simulator und legt Bilder ab. So sieht man bei jeder Änderung alle Ansichten, ohne ein iPhone in die Hand zu nehmen.
@@ -16,8 +16,23 @@ Eine vorhandene Web-App lässt sich mit einer Hülle wie Capacitor verpacken. Ap
 1. [Apple Developer Program](https://developer.apple.com/programs/) beitreten. Die Prüfung kann Tage dauern, also früh anfangen.
 2. App Store Connect › Apps › neue App mit derselben Kennung anlegen. Verträge annehmen, sonst scheitert jeder Upload.
 3. Benutzer und Zugriff › Integrationen › Team-Schlüssel, Rolle **Admin**. Die `.p8`-Datei gibt es nur einmal.
-4. GitHub › Settings › Secrets and variables › Actions: Secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (ganzer Dateiinhalt), Variable `APPLE_TEAM_ID`.
+4. Schlüssel eintragen, unter Windows mit dem [Fenster](#schlüssel-eintragen-mit-dem-fenster). Sonst GitHub › Settings › Secrets and variables › Actions: Secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (ganzer Dateiinhalt), Variable `APPLE_TEAM_ID`.
 5. TestFlight › interne Testgruppe anlegen und sich selbst eintragen. Ohne Gruppe erscheint die Testversion nirgends.
+
+### Was du davon übernehmen kannst
+Biete es an, dann bleibt der Person fast nur ein Klick. Mit ihrem Ja und in ihrem angemeldeten Browser:
+- **Kennung, App-Eintrag, Testgruppe** anlegen. Name, Kennung und SKU vorher nennen. In die Testgruppe kommt nur, wen die Person genannt hat.
+- **Benutzerzugriff:** Gibt es mehrere Personen im Team, vorher fragen. Bei „Vollzugriff“ sehen alle den Entwurf in App Store Connect.
+- **Team-ID:** `gh variable set APPLE_TEAM_ID`. Sie ist kein Geheimnis.
+
+Anmeldung, Verträge und das Anlegen eines Schlüssels bleiben bei der Person.
+
+### Schlüssel eintragen mit dem Fenster
+Nur unter Windows. Reife: Entwurf, in einem Projekt erprobt (12/2026).
+1. Key-ID und Issuer-ID stehen in App Store Connect unter Benutzer und Zugriff › Integrationen. Beide sind Kennungen und dürfen vorausgefüllt werden. Die `.p8`-Datei ist geheim: nicht suchen, nicht öffnen, nicht lesen.
+2. Starte `werkzeug/schluessel.ps1` im Hintergrund mit Projekt, Kennung und beiden Vorgaben. Der Aufruf steht oben in der Datei.
+3. Sag der Person: im Fenster „Auswählen“, die genannte Datei nehmen, „Prüfen und eintragen“. **Nichts kopieren und die Datei nicht im Editor öffnen**, eine versehentliche Änderung macht sie unbrauchbar.
+4. Das Fenster prüft Schlüssel und App-Eintrag bei Apple und trägt erst dann ein. Der App-Eintrag muss also vorher da sein. Ob alles ankam, zeigt `gh secret list`, das nur Namen nennt.
 
 ## Testversion
 Marke `testflight-<Nummer>` setzen. Ein günstiger Linux-Rechner prüft zuerst Schlüssel und App-Eintrag, erst dann startet der Mac. Nach dem Upload dauert es 5 bis 30 Minuten, bis die Version in der TestFlight-App liegt. Testversionen laufen nach 90 Tagen ab.
@@ -41,6 +56,7 @@ Eine veröffentlichte Version lässt sich nicht zurückziehen, nur ersetzen: den
 - Große iPhones: 1320 × 2868 oder 1290 × 2796.
 
 ## Stolpersteine
+- **Formular „Neue App“ im Browser:** Escape schließt es ganz, und direkt gesetzte Auswahlfelder springen zurück. Feld anklicken, Namen tippen, Enter.
 - **„Maximum number of certificates“:** Wer beim Archivieren signiert, legt bei jedem Lauf ein neues Entwicklerzertifikat an, und nach etwa zehn Läufen ist Schluss. Die Vorlage archiviert ohne Signatur und signiert erst beim Export mit Apples Cloud-Zertifikat. Bei eigenen Abläufen alte Entwicklerzertifikate aufräumen, nie die Distribution-Zertifikate.
 - **App-Gruppen, Push und Health** müssen in der Kennung bei Apple einmal von Hand eingeschaltet werden.
 - **Kein Mac frei:** GitHub hat zu Stoßzeiten zu wenige. Den Lauf später neu starten, nicht am Code suchen.

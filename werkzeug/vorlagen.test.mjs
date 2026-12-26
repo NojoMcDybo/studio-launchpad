@@ -65,3 +65,35 @@ test("Apple-Zugang: jede Störung bekommt eine verständliche Meldung", async ()
   assert.match(await pruefeZugang(env, antwort(200, ["de.test.app.widget"])), /keine App mit der Kennung/);
   assert.equal(await pruefeZugang(env, antwort(200, ["de.test.app"])), null);
 });
+
+test("Schlüssel-Fenster: prüft zuerst, trägt drei Werte ein, Schlüssel nie in der Befehlszeile", { skip: process.platform !== "win32" }, () => {
+  const o = neuerOrdner(), datei = join(o, "AuthKey_TESTTEST12.p8"), probe = join(o, "probe.ps1");
+  writeFileSync(datei, "GEHEIM");
+  // Die Attrappe steht für gh, damit der Test GitHub nie berührt. node prüft echt und scheitert schon an der kaputten Datei.
+  writeFileSync(probe, `\ufeff[Console]::OutputEncoding = [Text.Encoding]::UTF8
+. '${vorlage("iphone/schluessel.ps1")}' -Projekt wer/was -Kennung de.test.app -KeyVorgabe TESTTEST12 -IssuerVorgabe 12345678-1234-1234-1234-123456789012 -NurZeigen
+Copy-Item function:Invoke-Program function:Invoke-Echt
+$script:appleGut = $false
+function Invoke-Program([string]$Datei, [string]$Argumente, [string]$Eingabe, [hashtable]$Umgebung) {
+  if ($Datei -eq 'node' -and -not $script:appleGut) { return Invoke-Echt $Datei $Argumente $Eingabe $Umgebung }
+  if ($Datei -eq 'gh') { [Console]::WriteLine("gh $Argumente <$Eingabe>") }
+  [pscustomobject]@{ Gut = $true; Text = '' }
+}
+$f.TopMost = $false; $f.StartPosition = 'Manual'; $f.Location = '-3000,-3000'; $f.Show()
+"vor: $($meldung.Text)"
+$los.PerformClick(); "ohne Datei: $($meldung.Text)"
+$datei.Text = '${datei}'; $los.PerformClick(); "kaputt: $($meldung.Text)"
+$script:appleGut = $true; $los.PerformClick(); "gut: $($meldung.Text)"
+$f.Close()`);
+  const r = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-File", probe], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.stdout.trim().split(/\r?\n/), [
+    "vor: Wähle die Datei AuthKey_TESTTEST12.p8 aus. Nichts kopieren, der Rest ist schon ausgefüllt.",
+    "ohne Datei: Bitte zuerst die .p8-Datei auswählen.",
+    "kaputt: ASC_KEY_P8 ist kein gültiger Schlüssel. Den ganzen Inhalt der .p8-Datei einfügen, samt der Zeilen BEGIN und END.",
+    "gh secret set ASC_KEY_ID -R wer/was <TESTTEST12>",
+    "gh secret set ASC_ISSUER_ID -R wer/was <12345678-1234-1234-1234-123456789012>",
+    "gh secret set ASC_KEY_P8 -R wer/was <GEHEIM>",
+    "gut: Fertig. Alle drei Schlüssel sind eingetragen. Du kannst das Fenster schließen.",
+  ]);
+});
