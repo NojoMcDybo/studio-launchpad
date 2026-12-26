@@ -4,6 +4,8 @@
 param([Parameter(Mandatory)][string]$Projekt, [Parameter(Mandatory)][string]$Kennung, [string]$KeyVorgabe, [string]$IssuerVorgabe, [switch]$NurZeigen)
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
+# Sonst setzt Windows vor jede Eingabe ein unsichtbares Zeichen (BOM). Es landet im Secret, und Xcode meldet „Auth error“.
+[Console]::InputEncoding = New-Object Text.UTF8Encoding $false
 
 # Schlüssel gehen über Umgebung und Eingabe an die Programme, nie über die Befehlszeile: die könnten andere Programme mitlesen.
 function Invoke-Program([string]$Datei, [string]$Argumente, [string]$Eingabe, [hashtable]$Umgebung = @{}) {
